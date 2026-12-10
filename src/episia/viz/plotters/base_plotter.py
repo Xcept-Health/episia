@@ -155,7 +155,7 @@ class PlotConfig:
     ylabel:      str                      = ""
     width:       int                      = 800
     height:      int                      = 500
-    theme:       str                      = "scientific"
+    theme:       Optional[str]            = None   # None: active theme (set_theme)
     palette:     Optional[List[str]]      = None
     show_grid:   bool                     = True
     show_legend: bool                     = True
@@ -163,6 +163,11 @@ class PlotConfig:
     confidence:  float                    = 0.95
     animation:   AnimationConfig          = field(default_factory=AnimationConfig.default)
     extra:       Dict[str, Any]           = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if self.theme is None:
+            from ..themes.registry import get_theme
+            self.theme = get_theme()
 
     @classmethod
     def minimal(cls, title: str = "", **kwargs) -> "PlotConfig":

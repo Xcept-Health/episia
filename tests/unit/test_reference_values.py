@@ -289,3 +289,180 @@ def test_logistic_regression_warns_when_not_converged():
         result = logistic_regression(X, y, method="newton", max_iter=25)
     assert not result.convergence
     assert any("did not converge" in str(w.message) for w in caught)
+
+
+# --------------------------------------------------------------------------- #
+#  Compartmental models (Xcept-Health/episia#16)
+# --------------------------------------------------------------------------- #
+
+from scipy.optimize import brentq  # noqa: E402
+
+from episia.models import SEIRDModel, SIRModel  # noqa: E402
+from episia.models.calibration import ModelCalibrator  # noqa: E402
+from episia.models.parameters import SEIRDParameters, SIRParameters  # noqa: E402
+
+
+@pytest.mark.parametrize("r0", [1.5, 2.0, 3.0])
+def test_sir_final_size_matches_analytic(r0):
+    # z = 1 - exp(-R0 z) for a fully susceptible population (I0 negligible)
+    expected = brentq(lambda z: z - 1 + np.exp(-r0 * z), 1e-9, 1)
+    params = SIRParameters(N=10_000_000, I0=1, beta=0.1 * r0, gamma=0.1, t_span=(0, 1500))
+    result = SIRModel(params).run()
+    assert result.final_size == pytest.approx(expected, rel=1e-4)
+
+
+def test_seird_final_size_includes_deaths():
+    params = SEIRDParameters(N=1_000_000, I0=10, E0=50, beta=0.35, sigma=1 / 5.2,
+                             gamma=1 / 14, mu=0.01, t_span=(0, 365))
+    result = SEIRDModel(params).run()
+    S, R, D = (result.compartments[k] for k in ("S", "R", "D"))
+    assert result.final_size == pytest.approx(1 - S[-1] / 1_000_000, rel=1e-9)
+    assert result.final_size > R[-1] / 1_000_000 + 0.5 * D[-1] / 1_000_000
+    assert result.final_size == pytest.approx(0.9855, abs=1e-3)   # reviewer's 98.6%
+
+
+def test_default_run_length_is_one_year():
+    assert SIRParameters(N=1000, I0=1).t_span == (0.0, 365.0)
+
+
+def test_warns_when_epidemic_still_ongoing():
+    slow = SIRParameters(N=1_000_000, I0=10, beta=0.15, gamma=0.1, t_span=(0, 160))
+    with pytest.warns(RuntimeWarning, match="still ongoing"):
+        SIRModel(slow).run()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        SIRModel(SIRParameters(N=1_000_000, I0=10, beta=0.15, gamma=0.1,
+                               t_span=(0, 1000))).run()
+
+
+def test_calibration_recovers_parameters_from_weekly_incidence():
+    true = SIRModel(SIRParameters(N=50_000, I0=5, beta=0.45, gamma=0.25, t_span=(0, 140))).run()
+    days = np.arange(7, 141, 7)
+    S = np.interp(np.r_[0, days], true.t, true.compartments["S"])
+    weekly_cases = -np.diff(S)               # new infections per week, no noise
+    calibrator = ModelCalibrator(
+        SIRModel, SIRParameters,
+        fixed_params=dict(N=50_000, I0=5, t_span=(0, 140)),
+        fit_params={"beta": (0.05, 1.0), "gamma": (0.05, 0.5)},
+        loss="poisson",
+    )
+    fit = calibrator.fit(days, {"incidence": weekly_cases})
+    assert fit.parameters["beta"] == pytest.approx(0.45, rel=0.02)
+    assert fit.parameters["gamma"] == pytest.approx(0.25, rel=0.02)
+
+
+# --------------------------------------------------------------------------- #
+#  Data loading, alerts, reports and plots (episia#17, #18, #19, #21)
+# --------------------------------------------------------------------------- #
+
+import re  # noqa: E402
+
+import matplotlib  # noqa: E402
+import pandas as pd  # noqa: E402
+
+from episia import viz  # noqa: E402
+from episia.api.reporting import report_from_result  # noqa: E402
+from episia.data.io import read_csv  # noqa: E402
+from episia.data.surveillance import AlertEngine, SurveillanceDataset  # noqa: E402
+from episia.stats.contingency import risk_ratio  # noqa: E402
+
+matplotlib.use("Agg")
+
+
+def test_loader_keeps_counts_numeric(tmp_path):
+    path = tmp_path / "cases.csv"
+    path.write_text("date,cases\n" + "".join(f"2024-01-{d:02d},{d % 5 + 1}\n" for d in range(1, 29)))
+    df = read_csv(path).df
+    assert pd.api.types.is_integer_dtype(df["cases"])
+    assert df["cases"].sum() == sum(d % 5 + 1 for d in range(1, 29))
+    assert df["cases"].iloc[0] - df["cases"].iloc[3] < 0      # no unsigned wrap-around
+
+
+def test_loader_keeps_missing_values_for_clean(tmp_path):
+    path = tmp_path / "cases.csv"
+    path.write_text("date,cases\n2024-01-01,3\n2024-01-02,\n2024-01-03,5\n")
+    dataset = read_csv(path)
+    assert dataset.df["cases"].isna().sum() == 1
+    assert len(dataset.clean().df) == 2
+
+
+def _daily_poisson(years=(2020, 2023), mean=5, seed=0):
+    rng = np.random.default_rng(seed)
+    dates = pd.date_range(f"{years[0]}-01-01", f"{years[1]}-12-31", freq="D")
+    return pd.DataFrame({"date": dates, "cases": rng.poisson(mean, len(dates))})
+
+
+def test_endemic_channel_uses_weekly_totals():
+    ds = SurveillanceDataset(_daily_poisson())
+    channel = ds.endemic_channel()
+    # Weekly totals of Poisson(5) per day are about 35, not about 5
+    assert 25 < np.median(channel["p_mid"]) < 45
+
+
+def test_endemic_alerts_do_not_flag_every_week_of_noise():
+    ds = SurveillanceDataset(_daily_poisson())
+    alerts = AlertEngine(ds).run(use_endemic_channel=True, zscore_threshold=99)
+    n_weeks = len(ds.aggregate("W"))
+    flagged = sum(a.kind == "endemic_channel" for a in alerts)
+    assert flagged < 0.5 * n_weeks                     # about 25% above a P75
+
+
+def test_completeness_keeps_last_period_when_dates_are_period_starts():
+    df = pd.DataFrame({"date": pd.date_range("2024-01-01", "2024-12-01", freq="MS"), "cases": 1})
+    result = SurveillanceDataset(df).completeness()
+    assert result["expected_periods"] == 12
+    assert result["completeness_rate"] == 1.0
+
+
+def test_report_is_offline_and_shows_the_result():
+    html = report_from_result(risk_ratio(40, 10, 20, 30), title="RR").to_html()
+    assert not re.findall(r"<script[^>]+src=", html)    # no external script
+    assert "Plotly.newPlot" in html                    # the figure is there
+    assert "<pre><code></code></pre>" not in html      # summary line not empty
+    assert "Risk Ratio: 2.667" in html
+
+
+@pytest.mark.parametrize("backend", ["plotly", "matplotlib"])
+def test_forest_plot_accepts_mantel_haenszel_and_regression(backend, logistic_sample):
+    from episia.stats.regression import logistic_regression
+    mh = mantel_haenszel_or([Table2x2(18, 8, 26, 22), Table2x2(12, 4, 5, 10)])
+    X, y = logistic_sample
+    viz.plot_forest(mh, backend=backend)
+    viz.plot_forest(logistic_regression(X, y), backend=backend)
+
+
+def test_plotly_forest_markers_and_bars_share_one_scale(logistic_sample):
+    from episia.stats.regression import logistic_regression
+    X, y = logistic_sample
+    fig = viz.plot_forest(logistic_regression(X, y))
+    lines = [t for t in fig.data if t.mode == "lines"]
+    markers = [t for t in fig.data if t.mode == "markers"]
+    for line, marker in zip(lines, markers):
+        assert min(line.x) <= marker.x[0] <= max(line.x)
+
+
+def test_contingency_and_animated_roc_plots_do_not_crash():
+    from episia.stats.diagnostic import roc_analysis
+    viz.plot_contingency(Table2x2(40, 10, 20, 30))
+    rng = np.random.default_rng(0)
+    y = rng.integers(0, 2, 200)
+    viz.plot_roc(roc_analysis(y, y + rng.normal(0, 1, 200)), animate=True)
+
+
+def test_matplotlib_plots_leave_rcparams_unchanged():
+    import matplotlib.pyplot as plt
+    before = dict(plt.rcParams)
+    viz.plot_forest(risk_ratio(40, 10, 20, 30), backend="matplotlib")
+    assert dict(plt.rcParams) == before
+
+
+def test_set_theme_reaches_episia_figures():
+    from episia import epi
+    try:
+        epi.set_theme("dark")
+        dark = viz.plot_forest(risk_ratio(40, 10, 20, 30)).layout.paper_bgcolor
+        epi.set_theme("scientific")
+        light = viz.plot_forest(risk_ratio(40, 10, 20, 30)).layout.paper_bgcolor
+    finally:
+        epi.set_theme("scientific")
+    assert dark != light

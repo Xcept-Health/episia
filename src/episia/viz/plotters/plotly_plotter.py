@@ -519,55 +519,9 @@ class PlotlyPlotter(BasePlotter):
         anim = cfg.animation
         pal  = _palette(cfg)
 
-        # Collect rows -
-        rows: List[Dict] = []
-
-        # StratifiedResult
-        if hasattr(result, "stratum_results") and result.stratum_results:
-            for s in result.stratum_results:
-                rows.append(dict(
-                    label=s.metadata.get("label", s.measure),
-                    est=s.estimate,
-                    lo=s.ci.lower,
-                    hi=s.ci.upper,
-                    p=s.p_value,
-                ))
-            # Pooled row
-            rows.append(dict(
-                label="Pooled (MH)",
-                est=result.mh_estimate,
-                lo=result.ci.lower,
-                hi=result.ci.upper,
-                p=result.p_value,
-                pooled=True,
-            ))
-
-        # RegressionResult
-        elif hasattr(result, "coefficients"):
-            coefs = result.coefficients
-            names = result.variable_names
-            for i, var in enumerate(names):
-                coef = float(coefs[i])
-                lo   = float(result.ci_lower[i])
-                hi   = float(result.ci_upper[i])
-                p    = float(result.p_values[i]) if result.p_values is not None else None
-                rows.append(dict(
-                    label=var,
-                    est=coef,
-                    lo=lo,
-                    hi=hi,
-                    p=p,
-                ))
-
-        # Single AssociationResult fallback
-        else:
-            rows.append(dict(
-                label=getattr(result, "measure", "estimate"),
-                est=result.estimate,
-                lo=result.ci.lower,
-                hi=result.ci.upper,
-                p=result.p_value,
-            ))
+        # Collect rows (shared with MatplotlibPlotter)
+        from .forest_rows import forest_rows
+        rows: List[Dict] = forest_rows(result)
 
         n_rows = len(rows)
         y_pos  = list(range(n_rows - 1, -1, -1))  # top to bottom
@@ -883,6 +837,7 @@ class PlotlyPlotter(BasePlotter):
         fig = make_subplots(
             rows=1, cols=2,
             column_widths=[0.55, 0.45],
+            specs=[[{"type": "xy"}, {"type": "table"}]],
             subplot_titles=["2×2 Table", "Summary"],
         )
 

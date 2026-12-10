@@ -310,7 +310,8 @@ class SurveillanceDataset:
         """
         Compute the endemic channel (historical percentile envelope).
 
-        Groups by ISO week number across historical years.
+        Sums the cases of each ISO week of each year, then takes, for each
+        week number, the percentiles of those weekly totals across years.
         Returns the percentile bands used for alert zone classification.
 
         Args:
@@ -322,14 +323,18 @@ class SurveillanceDataset:
         """
         import pandas as pd
 
-        df = self._df.copy()
-        df["_year"] = df[self.date_col].dt.year
-        df["_week"] = df[self.date_col].dt.isocalendar().week.astype(int)
+        df = self._df[[self.date_col, self.cases_col]].copy()
+        iso = df[self.date_col].dt.isocalendar()
+        df["_year"] = iso.year.astype(int)
+        df["_week"] = iso.week.astype(int)
 
         if historical_years:
             df = df[df["_year"].isin(historical_years)]
 
-        grouped = df.groupby("_week")[self.cases_col]
+        # Percentiles are taken over the weekly totals of each year, not over
+        # the individual rows (daily records, districts...) of a week.
+        weekly = df.groupby(["_year", "_week"], as_index=False)[self.cases_col].sum()
+        grouped = weekly.groupby("_week")[self.cases_col]
         p_low   = grouped.quantile(percentiles[0] / 100)
         p_mid   = grouped.quantile(percentiles[1] / 100)
         p_high  = grouped.quantile(percentiles[2] / 100)
@@ -438,11 +443,7 @@ class SurveillanceDataset:
         if freq == "auto":
             freq = self._infer_freq(dates)
 
-        expected_index = pd.date_range(
-            start=dates.min(),
-            end=dates.max(),
-            freq=freq,
-        )
+
 
         # pd.date_range uses "ME"/"QE" (offset aliases, pandas >= 2.2) but
         # dt.to_period() needs the shorter "M"/"Q" period aliases.
@@ -471,10 +472,18 @@ class SurveillanceDataset:
             [_to_dhis2_label(p, freq)
              for p in dates.dt.to_period(_period_freq)]
         )
+        # Expected periods: every period from the first to the last one
+        # observed. Built from periods rather than dates, so the last period
+        # is kept when dates mark the start of each period.
+        expected_index = pd.period_range(
+            start=dates.min().to_period(_period_freq),
+            end=dates.max().to_period(_period_freq),
+            freq=_period_freq,
+        )
         expected_unique: List[str] = []
         seen: set = set()
-        for d in expected_index:
-            p = _to_dhis2_label(d.to_period(_period_freq), freq)
+        for per in expected_index:
+            p = _to_dhis2_label(per, freq)
             if p not in seen:
                 seen.add(p)
                 expected_unique.append(p)
@@ -650,7 +659,7 @@ class AlertEngine:
                         threshold=float(threshold), kind="threshold",
                         severity=severity,
                         message=(
-                            f"{val:.0f} cas ≥ seuil {threshold:.0f}"
+                            f"{val:.0f} cases >= threshold {threshold:.0f}"
                         ),
                     ))
 
@@ -667,30 +676,28 @@ class AlertEngine:
                             period=period, value=float(val),
                             threshold=float(mean + zscore_threshold * std),
                             kind="zscore", severity=severity,
-                            message=f"Z-score={z:.2f} ≥ {zscore_threshold}",
+                            message=f"Z-score={z:.2f} >= {zscore_threshold}",
                         ))
 
-        # Endemic channel
+        # Endemic channel: weekly totals compared with the historical P75
         if use_endemic_channel:
-            try:
-                channel = self.dataset.endemic_channel(historical_years)
-                week_map = dict(zip(channel["weeks"], channel["p_high"]))
-                import pandas as pd
-                for period, val in zip(periods, values):
-                    p = pd.Timestamp(period)
-                    week = p.isocalendar()[1]
-                    if week in week_map and val > week_map[week]:
-                        alerts.append(Alert(
-                            period=period, value=float(val),
-                            threshold=float(week_map[week]),
-                            kind="endemic_channel", severity="alert",
-                            message=(
-                                f"Semaine {week}: {val:.0f} cas "
-                                f"> P75 historique {week_map[week]:.0f}"
-                            ),
-                        ))
-            except Exception:
-                pass
+            if freq not in ("W", "W-SUN", "W-MON"):
+                raise ValueError("The endemic channel compares weekly totals: use freq='W'.")
+            import pandas as pd
+            channel = self.dataset.endemic_channel(historical_years)
+            week_map = dict(zip(channel["weeks"], channel["p_high"]))
+            for period, val in zip(periods, values):
+                week = pd.Timestamp(period).isocalendar()[1]
+                if week in week_map and val > week_map[week]:
+                    alerts.append(Alert(
+                        period=period, value=float(val),
+                        threshold=float(week_map[week]),
+                        kind="endemic_channel", severity="alert",
+                        message=(
+                            f"Week {week}: {val:.0f} cases > historical "
+                            f"P{channel['percentiles'][2]:g} ({week_map[week]:.0f})"
+                        ),
+                    ))
 
         # Sort by period
         try:

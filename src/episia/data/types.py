@@ -83,8 +83,10 @@ def optimize_column_type(
     n_total = len(series)
     unique_ratio = n_unique / n_total if n_total > 0 else 1.0
     
-    # Convert to categorical if appropriate
-    if unique_ratio < categorical_threshold and n_unique > 1:
+    # Convert to categorical if appropriate. Numeric columns (case counts,
+    # populations...) are never converted, so arithmetic keeps working.
+    if (unique_ratio < categorical_threshold and n_unique > 1
+            and not pd.api.types.is_numeric_dtype(series)):
         # For low cardinality columns
         if n_unique < 1000:  # Reasonable limit for categories
             try:
@@ -138,33 +140,21 @@ def optimize_numeric_type(
         if pd.isna(min_val) or pd.isna(max_val):
             return series
         
-        # Choose smallest integer type
-        if min_val >= 0:
-            # Unsigned integers
-            if max_val <= np.iinfo(np.uint8).max:
-                return series.astype(np.uint8)
-            elif max_val <= np.iinfo(np.uint16).max:
-                return series.astype(np.uint16)
-            elif max_val <= np.iinfo(np.uint32).max:
-                return series.astype(np.uint32)
-        else:
-            # Signed integers
-            if (min_val >= np.iinfo(np.int8).min and 
-                max_val <= np.iinfo(np.int8).max):
-                return series.astype(np.int8)
-            elif (min_val >= np.iinfo(np.int16).min and 
-                  max_val <= np.iinfo(np.int16).max):
-                return series.astype(np.int16)
-            elif (min_val >= np.iinfo(np.int32).min and 
-                  max_val <= np.iinfo(np.int32).max):
-                return series.astype(np.int32)
-    
+        # Smallest *signed* type of at least 32 bits: unsigned and 8/16-bit
+        # counts wrap around silently in arithmetic (uint8: 3 - 5 = 254).
+        if (min_val >= np.iinfo(np.int32).min and
+                max_val <= np.iinfo(np.int32).max):
+            return series.astype(np.int32)
+
     elif not is_integer and downcast_floats:
         # Downcast floats
         try:
             # Try to convert to float32 if precision is sufficient
             float32_series = series.astype(np.float32)
-            if np.allclose(float32_series, series, equal_nan=True):
+            # Only if no value changes (allclose would let large
+            # populations or counts be rounded silently)
+            if np.array_equal(float32_series.astype(np.float64),
+                              series.astype(np.float64), equal_nan=True):
                 return float32_series
         except:
             pass

@@ -81,7 +81,6 @@ class SIRModel(CompartmentalModel):
         solution: np.ndarray,
     ) -> Dict[str, Any]:
         S, I, R = solution
-        N = float(self.parameters.N)
         p = self.parameters
 
         # Peak
@@ -89,8 +88,9 @@ class SIRModel(CompartmentalModel):
         peak_infected = float(I[peak_idx])
         peak_time     = float(t[peak_idx])
 
-        # Final size (fraction of population ever infected)
-        final_size = float(R[-1]) / N
+        # Final size: fraction of the population infected at any time up to
+        # the end of the run (people still infectious included)
+        final_size = self._ever_infected_fraction(S)
 
         # Herd immunity threshold
         from .solver import estimate_herd_immunity

@@ -93,15 +93,14 @@ class SEIRDModel(CompartmentalModel):
         solution: np.ndarray,
     ) -> Dict[str, Any]:
         S, E, I, R, D = solution
-        N = float(self.parameters.N)
         p = self.parameters
 
         peak_idx      = int(np.argmax(I))
         peak_infected = float(I[peak_idx])
         peak_time     = float(t[peak_idx])
-        final_size    = float(R[-1]) / N
+        final_size    = self._ever_infected_fraction(S)   # deaths included
         total_deaths  = float(D[-1])
-        attack_rate   = (float(R[-1]) + total_deaths) / N
+        attack_rate   = final_size
 
         from .solver import estimate_herd_immunity
         hit = estimate_herd_immunity(p.r0)

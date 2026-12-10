@@ -33,7 +33,7 @@ class ModelParameters:
         E0:      Initial number of exposed (used by SEIR/SEIRD).
         R0_init: Initial recovered (default 0).
         D0:      Initial dead (used by SEIRD, default 0).
-        t_span:  (t_start, t_end) in days.
+        t_span:  (t_start, t_end) in days (default 0 to 365).
         dt:      Output time step in days (informational only).
     """
     N:       int
@@ -41,7 +41,7 @@ class ModelParameters:
     E0:      float   = 0.0
     R0_init: float   = 0.0
     D0:      float   = 0.0
-    t_span:  Tuple[float, float] = (0.0, 160.0)
+    t_span:  Tuple[float, float] = (0.0, 365.0)
     dt:      float   = 1.0
 
     def __post_init__(self) -> None:

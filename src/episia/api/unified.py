@@ -320,7 +320,7 @@ class EpisiaAPI:
 
     @staticmethod
     def sir(N: int, I0: float, beta: float, gamma: float,
-            t_end: float = 160, **kwargs: Any) -> "SIRModel":
+            t_end: float = 365, **kwargs: Any) -> "SIRModel":
         """
         Build an SIR model.
 
@@ -329,7 +329,7 @@ class EpisiaAPI:
             I0: Initial infectious.
             beta: Transmission rate (per day).
             gamma: Recovery rate (per day, 1 / infectious period).
-            t_end: Simulation length in days (default 160).
+            t_end: Simulation length in days (default 365).
             **kwargs: Passed to ``SIRParameters``.
 
         Returns:

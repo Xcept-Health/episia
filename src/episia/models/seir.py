@@ -87,13 +87,12 @@ class SEIRModel(CompartmentalModel):
         solution: np.ndarray,
     ) -> Dict[str, Any]:
         S, E, I, R = solution
-        N = float(self.parameters.N)
         p = self.parameters
 
         peak_idx      = int(np.argmax(I))
         peak_infected = float(I[peak_idx])
         peak_time     = float(t[peak_idx])
-        final_size    = float(R[-1]) / N
+        final_size    = self._ever_infected_fraction(S)
 
         # Peak exposed
         peak_exposed_idx = int(np.argmax(E))

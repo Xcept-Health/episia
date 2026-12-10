@@ -182,8 +182,11 @@ class EpiReport:
             if sec.kind == "text":
                 content = str(sec.content)
                 if content.startswith("```"):
-                    inner = content.strip("`").strip()
-                    code  = "\n".join(inner.split("\n")[1:])
+                    lines = content.split("\n")
+                    # Drop the opening fence (and its language tag) and the
+                    # closing one; a one-line result used to come out empty.
+                    end = -1 if lines[-1].strip().startswith("```") else len(lines)
+                    code = "\n".join(lines[1:end])
                     parts.append(f"<pre><code>{_esc(code)}</code></pre>")
                 else:
                     for para in content.split("\n\n"):
@@ -224,9 +227,14 @@ class EpiReport:
         meta += f"<span><strong>Date:</strong> {_esc(self.date)}</span>"
         desc = f'<p class="desc">{_esc(self.description)}</p>' if self.description else ""
 
+        body = "\n".join(parts)
+        if "Plotly.newPlot" in body:
+            # Embed plotly.js once, so the report is self-contained and offline
+            from plotly.offline import get_plotlyjs
+            body = f'<script type="text/javascript">{get_plotlyjs()}</script>\n' + body
         return _HTML_TEMPLATE.format(
             title=_esc(self.title), meta=meta,
-            description=desc, body="\n".join(parts),
+            description=desc, body=body,
         )
 
     def save_html(self, path: Union[str, Path]) -> Path:
@@ -403,8 +411,10 @@ def _json_default(obj: Any) -> Any:
 def _figure_to_html(figure: Any, width: str = "100%") -> str:
     try:
         import plotly.io as pio
+        # plotly.js is embedded once per report in to_html(), so the report
+        # works offline
         return pio.to_html(figure, full_html=False,
-                           include_plotlyjs="cdn", default_width=width)
+                           include_plotlyjs=False, default_width=width)
     except Exception:
         pass
     try:

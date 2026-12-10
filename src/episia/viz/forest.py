@@ -95,7 +95,7 @@ def plot_forest(
     xlabel: str = "Estimate",
     animate: bool = False,
     backend: str = "plotly",
-    theme: str = "scientific",
+    theme: Optional[str] = None,
     config: Optional[PlotConfig] = None,
 ) -> Any:
     """
@@ -148,7 +148,7 @@ def plot_meta_forest(
     title: str = "Meta-Analysis Forest Plot",
     xlabel: str = "Effect Estimate",
     backend: str = "plotly",
-    theme: str = "scientific",
+    theme: Optional[str] = None,
     config: Optional[PlotConfig] = None,
 ) -> Any:
     """

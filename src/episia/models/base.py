@@ -11,6 +11,7 @@ and shares a unified interface:
 
 from __future__ import annotations
 
+import warnings
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
@@ -135,8 +136,34 @@ class CompartmentalModel(ABC):
         )
 
         metrics = self._compute_metrics(t, sol)
+        self._warn_if_ongoing(t, sol)
         self._result = self._build_result(t, sol, metrics)
         return self._result
+
+    # helpers shared by the models
+
+    def _ever_infected_fraction(self, S: np.ndarray) -> float:
+        """
+        Fraction of the population infected at any time up to the end of
+        the run: the initial E0 and I0 plus everyone who left S, including
+        people still exposed or infectious and people who died.
+        """
+        p = self.parameters
+        N = float(p.N)
+        return float((N - p.R0_init - p.D0 - S[-1]) / N)
+
+    def _warn_if_ongoing(self, t: np.ndarray, sol: np.ndarray) -> None:
+        """Warn when people are still exposed or infectious at the end of the run."""
+        names = list(self.compartment_names)
+        active = sum(float(sol[names.index(c)][-1]) for c in ("E", "I") if c in names)
+        if active >= 1.0:
+            warnings.warn(
+                f"The epidemic is still ongoing at the end of the run "
+                f"(t={t[-1]:g}): people are still exposed or infectious. "
+                f"final_size only counts infections up to then; lengthen "
+                f"t_span to follow the whole epidemic.",
+                RuntimeWarning, stacklevel=3,
+            )
 
     # result builder
 

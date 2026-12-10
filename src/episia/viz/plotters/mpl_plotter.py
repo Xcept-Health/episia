@@ -317,35 +317,9 @@ class MatplotlibPlotter(BasePlotter):
         pal = _palette(cfg)
         fc  = _FONT_COLOR.get(cfg.theme, "#222222")
 
-        # Collect rows (same logic as PlotlyPlotter)
-        rows: List[Dict] = []
-
-        if hasattr(result, "stratum_results") and result.stratum_results:
-            for s in result.stratum_results:
-                rows.append(dict(
-                    label=s.metadata.get("label", s.measure),
-                    est=s.estimate, lo=s.ci.lower, hi=s.ci.upper,
-                    p=s.p_value, pooled=False,
-                ))
-            rows.append(dict(
-                label="Pooled (MH)", est=result.mh_estimate,
-                lo=result.ci.lower, hi=result.ci.upper,
-                p=result.p_value, pooled=True,
-            ))
-        elif hasattr(result, "coefficients"):
-            for var, coef in result.coefficients.items():
-                lo, hi = result.ci_table.get(var, (coef, coef))
-                rows.append(dict(
-                    label=var, est=coef, lo=lo, hi=hi,
-                    p=result.p_values.get(var), pooled=False,
-                ))
-        else:
-            rows.append(dict(
-                label=getattr(result, "measure", "estimate"),
-                est=result.estimate,
-                lo=result.ci.lower, hi=result.ci.upper,
-                p=result.p_value, pooled=False,
-            ))
+        # Collect rows (shared with PlotlyPlotter)
+        from .forest_rows import forest_rows
+        rows: List[Dict] = forest_rows(result)
 
         n = len(rows)
         row_height = max(0.45, 4.5 / n)
@@ -691,6 +665,23 @@ class MatplotlibPlotter(BasePlotter):
         fig.savefig(path, dpi=dpi, bbox_inches="tight",
                     facecolor=fig.get_facecolor())
         return path
+
+# Leave the user's matplotlib settings untouched: every plot method applies
+# its theme inside an rc_context, which restores rcParams afterwards.
+
+def _keep_user_rcparams(method):
+    import functools
+
+    @functools.wraps(method)
+    def wrapper(*args, **kwargs):
+        import matplotlib
+        with matplotlib.rc_context():
+            return method(*args, **kwargs)
+    return wrapper
+
+
+for _name in [n for n in vars(MatplotlibPlotter) if n.startswith("plot_")]:
+    setattr(MatplotlibPlotter, _name, _keep_user_rcparams(getattr(MatplotlibPlotter, _name)))
 
 # Exports
 

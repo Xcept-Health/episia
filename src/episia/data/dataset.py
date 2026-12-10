@@ -57,7 +57,8 @@ class Dataset:
         
         # Validate
         try:
-            self.df = validate_dataframe(self.df, min_rows=1)
+            # Missing values are kept: clean() or fillna() deal with them
+            self.df = validate_dataframe(self.df, min_rows=1, allow_nan=True)
         except ValidationError as e:
             raise DataError(f"Invalid dataset: {e}")
         

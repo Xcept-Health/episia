@@ -88,7 +88,7 @@ def plot_epicurve(
     xlabel: str = "Period",
     ylabel: str = "Cases",
     backend: str = "plotly",
-    theme: str = "scientific",
+    theme: Optional[str] = None,
     animate: bool = False,
     config: Optional[PlotConfig] = None,
 ) -> Any:
@@ -170,7 +170,7 @@ def plot_trend(
     xlabel: str = "Period",
     ylabel: str = "Value",
     backend: str = "plotly",
-    theme: str = "scientific",
+    theme: Optional[str] = None,
     config: Optional[PlotConfig] = None,
 ) -> Any:
     """
@@ -278,7 +278,7 @@ def plot_incidence(
     xlabel: str = "Period",
     ylabel: Optional[str] = None,
     backend: str = "plotly",
-    theme: str = "scientific",
+    theme: Optional[str] = None,
     config: Optional[PlotConfig] = None,
 ) -> Any:
     """
@@ -380,7 +380,7 @@ def plot_doubling(
     xlabel: str = "Period",
     ylabel: str = "Cases (log scale)",
     backend: str = "plotly",
-    theme: str = "scientific",
+    theme: Optional[str] = None,
     config: Optional[PlotConfig] = None,
 ) -> Any:
     """

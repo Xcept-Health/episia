@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 
 from .plotters import get_plotter, PlotConfig, AnimationConfig
+from .plotters.base_plotter import AnimationType
 from .themes.registry import get_palette
 
 
@@ -26,7 +27,7 @@ def plot_roc(
     title: str = "ROC Curve",
     animate: bool = False,
     backend: str = "plotly",
-    theme: str = "scientific",
+    theme: Optional[str] = None,
     config: Optional[PlotConfig] = None,
 ) -> Any:
     """
@@ -55,10 +56,7 @@ def plot_roc(
         anim = (
             AnimationConfig(
                 enabled=True,
-                anim_type=__import__(
-                    "episia_main.viz.plotters.base_plotter",
-                    fromlist=["AnimationType"]
-                ).AnimationType.CONTINUOUS,
+                anim_type=AnimationType.CONTINUOUS,
                 duration_ms=3000,
                 frame_ms=40,
             )
@@ -80,7 +78,7 @@ def plot_roc_compare(
     *,
     title: str = "ROC Curve Comparison",
     backend: str = "plotly",
-    theme: str = "scientific",
+    theme: Optional[str] = None,
     config: Optional[PlotConfig] = None,
 ) -> Any:
     """
@@ -181,7 +179,7 @@ def plot_precision_recall(
     label: str = "Model",
     title: str = "Precision-Recall Curve",
     backend: str = "plotly",
-    theme: str = "scientific",
+    theme: Optional[str] = None,
     config: Optional[PlotConfig] = None,
 ) -> Any:
     """

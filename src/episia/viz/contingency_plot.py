@@ -24,7 +24,7 @@ def plot_contingency(
     *,
     title: str = "2×2 Contingency Table",
     backend: str = "plotly",
-    theme: str = "scientific",
+    theme: Optional[str] = None,
     config: Optional[PlotConfig] = None,
 ) -> Any:
     """
@@ -61,7 +61,7 @@ def plot_measures(
     measures: Optional[List[str]] = None,
     title: str = "Association Measures",
     backend: str = "plotly",
-    theme: str = "scientific",
+    theme: Optional[str] = None,
     config: Optional[PlotConfig] = None,
 ) -> Any:
     """
