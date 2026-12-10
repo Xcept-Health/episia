@@ -68,7 +68,7 @@ Example Output
  ╚══════╝╚═╝     ╚═╝╚══════╝╚═╝╚═╝  ╚═╝
 
     Open-source epidemiology & biostatistics for Python
-    v0.1.3 · Python 3.9.7 · Xcept-Health · MIT
+    v0.1.4 - Xcept-Health - MIT
 
     ────────────────────────────────────────────────────
 

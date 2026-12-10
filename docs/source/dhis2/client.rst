@@ -36,7 +36,7 @@ Basic connection and data fetching::
 
     # Fetch data as SurveillanceDataset
     ds = client.to_dataset(
-        data_element = "FTRrcoaog83",  # Malaria cases
+        data_element = "FTRrcoaog83",  # a data element of the DHIS2 demo database
         period       = "LAST_52_WEEKS",
         org_unit     = "ImspTQPwCqd",   # Sierra Leone
     )

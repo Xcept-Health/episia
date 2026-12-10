@@ -277,7 +277,7 @@ class SensitivityResult:
             fill="toself",
             fillcolor=rgba(col, 0.12),
             line=dict(color="rgba(0,0,0,0)"),
-            name="5e–95e percentile",
+            name="5th-95th percentile",
             hoverinfo="skip",
         ))
         # p25–p75 band
@@ -287,7 +287,7 @@ class SensitivityResult:
             fill="toself",
             fillcolor=rgba(col, 0.25),
             line=dict(color="rgba(0,0,0,0)"),
-            name="25e–75e percentile",
+            name="25th-75th percentile",
             hoverinfo="skip",
         ))
         # Median
@@ -295,7 +295,7 @@ class SensitivityResult:
             x=list(t), y=list(env["p50"]),
             mode="lines",
             line=dict(color=col, width=2.5),
-            name="Médiane",
+            name="Median",
         ))
 
         # Individual traces
@@ -304,7 +304,7 @@ class SensitivityResult:
 
         config = PlotConfig(
             title=title, theme=theme,
-            xlabel="Jours", ylabel=f"Individus ({comp})",
+            xlabel="Days", ylabel=f"Individuals ({comp})",
         )
         from ..viz.plotters.plotly_plotter import _layout
         fig.update_layout(_layout(config))
@@ -323,9 +323,9 @@ class SensitivityResult:
         ax.fill_between(t, env["p25"], env["p75"], alpha=0.28,
                         color=col, label="25e–75e percentile")
         ax.plot(t, env["p50"], color=col, linewidth=2.5,
-                label="Médiane")
+                label="Median")
 
-        ax.set_xlabel("Jours", fontsize=11)
+        ax.set_xlabel("Days", fontsize=11)
         ax.set_ylabel(f"Individus ({comp})", fontsize=11)
         ax.set_title(title, fontsize=13, fontweight="bold")
         ax.legend(fontsize=10)
@@ -360,15 +360,15 @@ class SensitivityResult:
         values = self.metrics[metric]
         label_map = {
             "r0":            "R₀",
-            "peak_infected": "Pic infectieux",
-            "peak_time":     "Jour du pic",
-            "final_size":    "Taille finale (fraction)",
+            "peak_infected": "Peak infectious",
+            "peak_time":     "Peak day",
+            "final_size":    "Final size (fraction)",
         }
         label  = label_map.get(metric, metric)
         median = float(np.median(values))
         p5     = float(np.percentile(values, 5))
         p95    = float(np.percentile(values, 95))
-        title  = f"Distribution  {label}  (médiane={median:.3f})"
+        title  = f"Distribution of {label} (median={median:.3f})"
 
         from ..viz.themes.registry import get_palette
         pal = get_palette(theme)
@@ -387,14 +387,14 @@ class SensitivityResult:
                 name=label,
             ))
             fig.add_vline(x=median, line=dict(color=pal[1], width=2, dash="dash"),
-                          annotation_text=f"Médiane {median:.3f}",
+                          annotation_text=f"Median {median:.3f}",
                           annotation_position="top right")
             fig.add_vrect(x0=p5, x1=p95,
                           fillcolor=pal[0], opacity=0.08,
                           line_width=0,
                           annotation_text="5e–95e", annotation_position="top left")
             config = PlotConfig(title=title, theme=theme,
-                                xlabel=label, ylabel="Fréquence")
+                                xlabel=label, ylabel="Frequency")
             fig.update_layout(_layout(config))
             return fig
 
@@ -406,10 +406,10 @@ class SensitivityResult:
             fig, ax = plt.subplots(figsize=(8, 4), facecolor="white")
             ax.hist(values, bins=40, color=pal[0], alpha=0.75, edgecolor="white")
             ax.axvline(median, color=pal[1], linewidth=2, linestyle="--",
-                       label=f"Médiane {median:.3f}")
+                       label=f"Median {median:.3f}")
             ax.axvspan(p5, p95, alpha=0.10, color=pal[0], label="5e–95e percentile")
             ax.set_xlabel(label, fontsize=11)
-            ax.set_ylabel("Fréquence", fontsize=11)
+            ax.set_ylabel("Frequency", fontsize=11)
             ax.set_title(title, fontsize=13, fontweight="bold")
             ax.legend(fontsize=10)
             ax.spines[["top", "right"]].set_visible(False)
@@ -550,7 +550,9 @@ class SensitivityAnalysis:
         """Run all models with a coloured gradient progress bar."""
         n = len(samples)
 
-        if not verbose:
+        # The progress bar is drawn for sequential runs only; with n_jobs != 1
+        # the runs go to the worker pool.
+        if not verbose or self.n_jobs != 1:
             return self._execute(samples)
 
         # Gradient colours teal → violet → rose

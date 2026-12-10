@@ -1,0 +1,7 @@
+# Source distribution: include tests, docs sources and examples
+include LICENSE.txt README.md CITATION.cff
+graft tests
+graft examples
+graft docs/source
+prune docs/source/_build
+global-exclude __pycache__ *.py[cod]

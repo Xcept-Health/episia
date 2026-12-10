@@ -49,7 +49,10 @@ Using endpoints::
     analytics_url = f"https://your-dhis2.org{ENDPOINTS['analytics']}"
     print(analytics_url)  # /api/analytics
 
-Using WHO AFRO elements::
+Mapping readable names to data element UIDs. The UIDs in ``WHO_AFRO_ELEMENTS``
+come from the DHIS2 demo database, where they are not the diseases named by
+the keys: DHIS2 UIDs are specific to each instance, so replace them with the
+UIDs of your own instance (Maintenance app, or ``/api/dataElements``)::
 
     from episia.dhis2.constants import WHO_AFRO_ELEMENTS
     from episia.dhis2 import DHIS2Client

@@ -44,7 +44,7 @@ Biostatistics
 
 Compute the classical epidemiological measures used to quantify association
 and diagnostic performance, each systematically validated against OpenEpi
-(see the `validation notebook <https://github.com/Xcept-Health/episia/blob/main/examples/episia_vs_openepi.ipynb>`_).
+(see the `validation notebook <https://github.com/Xcept-Health/episia/blob/main/examples/validation.ipynb>`_).
 
 .. code-block:: python
 
@@ -53,12 +53,12 @@ and diagnostic performance, each systematically validated against OpenEpi
     # Calculate risk ratio
     rr = epi.risk_ratio(a=40, b=10, c=20, d=30)
     print(rr)
-    # Output: Risk Ratio: 2.667 (1.514-4.696)
+    # Output: Risk Ratio: 2.667 (1.514-4.696) *
 
     # Confidence interval for proportion
     prop = epi.proportion_ci(k=45, n=100)
     print(prop)
-    # Output: Proportion: 0.4500 (0.354-0.549)
+    # Output: Proportion: 0.4500 (0.3561-0.5476)
 
     # Diagnostic test evaluation
     diag = epi.diagnostic_test_2x2(tp=80, fp=20, fn=10, tn=90)
@@ -92,7 +92,7 @@ manual CSV exports.
 
     # Fetch surveillance data
     ds = client.to_dataset(
-        data_element = "FTRrcoaog83",  # Malaria cases
+        data_element = "FTRrcoaog83",  # a data element of the DHIS2 demo database
         period       = "LAST_52_WEEKS",
         org_unit     = "ImspTQPwCqd",   # Sierra Leone
     )
@@ -142,6 +142,6 @@ Next Steps
 ----------
 
 - **Full API reference**: :doc:`api_reference` for every public function, class, and module.
-- **Validation against OpenEpi**: `episia_vs_openepi.ipynb <https://github.com/Xcept-Health/episia/blob/main/examples/episia_vs_openepi.ipynb>`_ compares Episia's statistical output against the reference tool.
+- **Validation against OpenEpi**: `validation.ipynb <https://github.com/Xcept-Health/episia/blob/main/examples/validation.ipynb>`_ compares Episia's statistical output against the reference tool.
 - **Interactive dashboard**: `episia_streamlit.py <https://github.com/Xcept-Health/episia/blob/main/examples/streamlit/episia_streamlit.py>`_, a Streamlit app covering models, biostatistics, and DHIS2 in a single UI.
 - **More examples**: the `examples/ directory <https://github.com/Xcept-Health/episia/tree/main/examples>`_ for additional scripts.

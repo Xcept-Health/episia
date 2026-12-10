@@ -23,7 +23,10 @@ def _dim(text):
 
 
 def _supports_color():
-    """Return True if the terminal supports ANSI colours."""
+    """True only for an interactive terminal; plain text when redirected or NO_COLOR is set."""
+    import os
+    if os.environ.get("NO_COLOR") or not (hasattr(sys.stdout, "isatty") and sys.stdout.isatty()):
+        return False
     if sys.platform == "win32":
         try:
             import ctypes
@@ -292,6 +295,15 @@ def _print_doc(color: bool):
 
 
 def main():
+    # Redirected output on Windows uses a legacy code page that cannot encode
+    # the logo: write UTF-8 instead of crashing.
+    try:
+        "\u2588".encode(sys.stdout.encoding or "ascii")
+    except (UnicodeEncodeError, LookupError):
+        try:
+            sys.stdout.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     color = _supports_color()
     _print_doc(color)
 

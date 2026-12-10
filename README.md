@@ -6,13 +6,12 @@
 
 **Open-source epidemiology & biostatistics for Python**
 
-[![Python](https://img.shields.io/badge/Python-3.9%2B-blue?style=flat-square&logo=python)](https://python.org)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue?style=flat-square&logo=python)](https://python.org)
 [![PyPI version](https://img.shields.io/pypi/v/episia?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/episia/)
 [![PyPI Downloads](https://static.pepy.tech/badge/episia?style=flat-square)](https://pepy.tech/projects/episia)
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
-[![Tests](https://img.shields.io/badge/Tests-1497%20passed-brightgreen?style=flat-square)](#test-coverage)
-[![Coverage](https://img.shields.io/badge/Coverage-84%25-brightgreen?style=flat-square)](#test-coverage)
-[![Validation](https://img.shields.io/badge/Validated%20against-OpenEpi-brightgreen?style=flat-square)](https://github.com/Xcept-Health/episia/blob/main/examples/episia_vs_openepi.ipynb)
+[![Tests](https://github.com/Xcept-Health/episia/actions/workflows/tests.yml/badge.svg)](https://github.com/Xcept-Health/episia/actions/workflows/tests.yml)
+[![Reference tests](https://img.shields.io/badge/Checked%20against-statsmodels%20%C2%B7%20SciPy%20%C2%B7%20R-brightgreen?style=flat-square)](https://github.com/Xcept-Health/episia/blob/main/examples/validation.ipynb)
 [![Documentation](https://img.shields.io/badge/Docs-ReadTheDocs-blue?style=flat-square&logo=readthedocs)](https://episia.readthedocs.io/en/latest/)
 [![Website](https://img.shields.io/badge/Website-xcept--health.github.io%2Fepisia-2997ff?style=flat-square)](https://xcept-health.github.io/episia)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.19429374-blue?style=flat-square)](https://doi.org/10.5281/zenodo.19429374)
@@ -33,7 +32,7 @@
 
 Episia is a Python library for epidemiologists, public health researchers, and biostatisticians. It provides a unified, validated set of tools covering the full analytical workflow from raw surveillance data to statistical analysis, epidemic modeling, and automated report generation.
 
-Built on the scientific foundation of [OpenEpi](https://openepi.com), Episia extends it with compartmental epidemic models (SIR/SEIR/SEIRD), Monte Carlo sensitivity analysis, and a modern Python API designed to be both approachable and production-grade.
+Covering the classical measures of [OpenEpi](https://openepi.com), Episia adds compartmental epidemic models (SIR/SEIR/SEIRD), Monte Carlo sensitivity analysis, and a modern Python API designed to be both approachable and production-grade.
 
 **Designed for:**
 
@@ -44,23 +43,42 @@ Built on the scientific foundation of [OpenEpi](https://openepi.com), Episia ext
 
 **Key properties:**
 
-- 100% offline zero network dependencies at runtime
+- Offline: no network access needed at runtime (except to fetch data with the optional DHIS2 client); HTML reports embed plotly.js
 - Dual visualization backend: Plotly (interactive) and Matplotlib (publication-quality)
 - Unified result objects: every function returns a rich, serializable result
 - Self-contained HTML reports with dark/light mode toggle
 - Terminal loader animation for long-running operations (`EpiLoader`)
-- Systematic validation against OpenEpi reference implementation
+- Results checked against independent implementations (statsmodels, SciPy, R) by reference tests that run on every commit
 - Jupyter notebook support
 
 ---
 
 ## Validation
 
-Episia is systematically validated against [OpenEpi](https://openepi.com), the reference in epidemiology. All results from core functions (risk ratio, odds ratio, confidence intervals, χ² tests, etc.) have been compared and agree with OpenEpi on standard datasets.
+Episia's statistical results are checked against **independent implementations**, never against
+Episia's own output:
 
-**[Check out the full validation notebook](https://github.com/Xcept-Health/episia/blob/main/examples/episia_vs_openepi.ipynb)**
+- 2x2 measures, their confidence intervals and p-values, proportion intervals (five methods),
+  likelihood-ratio intervals, Mantel-Haenszel estimates and tests, and logistic regression are
+  compared with [statsmodels](https://www.statsmodels.org) and [SciPy](https://scipy.org);
+- the exact odds-ratio interval is compared with R's `fisher.test`;
+- the SIR final size is compared with the analytic solution, and SEIR trajectories with SciPy's ODE solver.
 
-This notebook reproduces OpenEpi's calculations step by step and demonstrates concordance.
+These checks run on every commit as automated tests
+([`tests/unit/test_reference_values.py`](tests/unit/test_reference_values.py)), and the
+[validation notebook](examples/validation.ipynb) shows them side by side.
+
+Episia uses the same methods as OpenEpi for the classical measures (Katz, Woolf, Wilson,
+Clopper-Pearson, Mantel-Haenszel...). Where conventions differ, the docstrings say so (for
+example, Episia caps the Yates correction as R and SciPy do; OpenEpi does not).
+
+### Related software
+
+[statsmodels](https://www.statsmodels.org) provides 2x2 and stratified table analysis, and
+[zEpid](https://github.com/pzivich/zEpid) covers many epidemiological measures in Python;
+in R, [epiR](https://CRAN.R-project.org/package=epiR) is the reference package. Episia brings
+these measures together with compartmental models, surveillance alerts, DHIS2 import and
+offline reports in one API aimed at field epidemiology in resource-limited settings.
 
 ---
 
@@ -88,7 +106,7 @@ pip install episia[full]
 | `pip install episia[export]`  | PNG/SVG/PDF export via kaleido                       |
 | `pip install episia[dev]`     | pytest, black, mypy, pre-commit                      |
 
-**Python 3.9+ required.** Core dependencies: `numpy`, `scipy`, `pandas`, `plotly`, `matplotlib`.
+**Python 3.10+ required.** Core dependencies: `numpy`, `scipy`, `pandas`, `plotly`, `matplotlib`, `scikit-learn`, `statsmodels`. The DHIS2 client needs `pip install episia[dhis2]`.
 
 ---
 
@@ -175,7 +193,7 @@ Episia is organized into six modules. Full documentation with code examples for 
 | `logistic_regression(X, y)`                       | `RegressionResult`    | Logistic regression, IRLS                                               |
 | `poisson_regression(X, y)`                        | `RegressionResult`    | Poisson regression with offset support                                  |
 
-All measures are validated against OpenEpi — see the [validation notebook](examples/episia_vs_openepi.ipynb).
+All measures are checked against statsmodels, SciPy and R, see [Validation](#validation).
 
 → [Stats documentation](https://episia.readthedocs.io/en/latest/stats/index.html)
 
@@ -207,18 +225,18 @@ Turns any model or stats result into a self-contained HTML/Markdown/JSON report 
 
 ## API Stability
 
-**v0.1.3 is a stable release of the core API.** Breaking changes remain possible until v1.0.0, and will be documented in the changelog.
+**v0.1.4 is a stable release of the core API.** Breaking changes remain possible until v1.0.0, and will be documented in the changelog.
 
 | Module                         | Status       | Notes                                         |
 | ------------------------------ | ------------ | --------------------------------------------- |
 | **episia.models**        | Stable       | Core API frozen for v0.1+                     |
-| **episia.stats**         | Stable       | All functions validated vs OpenEpi            |
+| **episia.stats**         | Stable       | Reference tests vs statsmodels, SciPy, R      |
 | **episia.api**           | Stable       | Result objects, reporting API                 |
 | **episia.data**          | Stable       | Dataset, SurveillanceDataset                  |
 | **episia.viz**           | Experimental | Plotly working; Matplotlib coverage improving |
 | **episia.dhis2**         | Experimental | Core endpoints tested; some features pending  |
-| **episia.simulation**    | Placeholder  | Post-MVPstochastic models coming v0.2         |
-| **episia.compatibility** | Placeholder  | Post-MVPR/OpenEpi interop coming v0.2         |
+| **episia.simulation**    | Placeholder  | Not shipped yet; stochastic models in v0.2    |
+| **episia.compatibility** | Placeholder  | Not shipped yet; R/OpenEpi interop in v0.2    |
 
 Subscribe to [releases](https://github.com/Xcept-Health/episia/releases) for migration guides.
 
@@ -229,18 +247,19 @@ Subscribe to [releases](https://github.com/Xcept-Health/episia/releases) for mig
 | Version         | Focus                                   | Target     | Status   |
 | --------------- | --------------------------------------- | ---------- | -------- |
 | **0.1.0** | Core models, stats, viz, DHIS2 adapter  | March 2026 | Complete |
-| **0.1.1** | Bug fixes, docs                         | April 2026 | complete |
+| **0.1.1** | Bug fixes, docs                         | April 2026 | Complete |
+| **0.1.4** | Fixes from the pyOpenSci review         | Dec 2026   | Complete |
 | **0.2.0** | Stochastic models, expanded DHIS2       | Q2 2026    | Planned  |
 | **0.3.0** | Spatial epidemiology, Bayesian methods  | Q3 2026    | Planned  |
 | **0.4.0** | Real-time forecasting, ensemble methods | Q4 2026    | Planned  |
 | **1.0.0** | API stable, production-ready            | 2027       | Roadmap  |
 
-**Known Limitations (v0.1.3):**
+**Known Limitations (v0.1.4):**
 
 - Simulation module (networks, spatial) is placeholder
 - DHIS2 client covers POST/GET cases and basic metadata
 - Browser plotter (36% coverage) is experimental; use Plotly or Matplotlib for production
-- Documentation website launching at v0.2.0
+
 
 ---
 
@@ -275,7 +294,7 @@ If you use Episia in your research, please cite it as:
   doi = {10.5281/zenodo.19429374},
   url = {https://doi.org/10.5281/zenodo.19429374},
   note = {Source code: https://github.com/Xcept-Health/episia},
-  version = {0.1.3},
+  version = {0.1.4},
   organization = {Xcept-Health},
   address = {Ouagadougou, Burkina Faso}
 }
@@ -284,19 +303,19 @@ If you use Episia in your research, please cite it as:
 **Vancouver:**
 
 ```
-Ouedraogo FAS. Episia: Open-source epidemiology and biostatistics for Python [Computer software]. Version 0.1.3. Ouagadougou: Xcept-Health; 2026. Available from: https://doi.org/10.5281/zenodo.19429374
+Ouedraogo FAS. Episia: Open-source epidemiology and biostatistics for Python [Computer software]. Version 0.1.4. Ouagadougou: Xcept-Health; 2026. Available from: https://doi.org/10.5281/zenodo.19429374
 ```
 
 **APA:**
 
 ```
-Ouedraogo, F. A. S. (2026). Episia: Open-source epidemiology and biostatistics for Python (Version 0.1.3) [Computer software]. Xcept-Health. https://doi.org/10.5281/zenodo.19429374
+Ouedraogo, F. A. S. (2026). Episia: Open-source epidemiology and biostatistics for Python (Version 0.1.4) [Computer software]. Xcept-Health. https://doi.org/10.5281/zenodo.19429374
 ```
 
 **MLA:**
 
 ```
-Ouedraogo, Fildouindé Ariel Shadrac. "Episia: Open-source epidemiology and biostatistics for Python." Version 0.1.3, Xcept-Health, 2026, https://doi.org/10.5281/zenodo.19429374.
+Ouedraogo, Fildouindé Ariel Shadrac. "Episia: Open-source epidemiology and biostatistics for Python." Version 0.1.4, Xcept-Health, 2026, https://doi.org/10.5281/zenodo.19429374.
 ```
 
 ---
@@ -309,7 +328,7 @@ Ouedraogo, Fildouindé Ariel Shadrac. "Episia: Open-source epidemiology and bios
 **Affiliation:** MD Candidate, Université Joseph Ki-Zerbo, Department of Medicine
 **GitHub:** [@arielshadrac](https://github.com/arielshadrac)
 
-**Validation:** Validated against OpenEpi reference implementation
+**Validation:** Reference tests against statsmodels, SciPy and R ([notebook](examples/validation.ipynb))
 **Funding:** Independent research, supported by Xcept-Health initiative
 **Language:** English (code, documentation, tests)
 
@@ -339,9 +358,9 @@ pytest tests/ -v
 
 ## Support
 
-- **Documentation:** [Full docs](https://docs.episia.io)
+- **Documentation:** [episia.readthedocs.io](https://episia.readthedocs.io)
 - **Examples:** [Examples directory](examples/)
-- **Validation:** [OpenEpi comparison notebook](examples/episia_vs_openepi.ipynb)
+- **Validation:** [Validation notebook](examples/validation.ipynb)
 - **Issues:** [GitHub Issues](https://github.com/Xcept-Health/episia/issues)
 - **Discussions:** [GitHub Discussions](https://github.com/Xcept-Health/episia/discussions)
 
@@ -383,10 +402,10 @@ A: Fork, create a feature branch, add tests, and submit a PR. See [Contributing]
 A: Not yet. Episia is a Python library. Consider Jupyter notebooks or Streamlit for dashboards. See [examples/](examples/).
 
 **Q: Does it work offline?**
-A: Yes. Episia has zero runtime network dependencies. DHIS2 integration requires connection only during data fetch.
+A: Yes. Nothing is downloaded at runtime and HTML reports embed plotly.js. Only the DHIS2 client needs a connection, to fetch data.
 
 **Q: What Python versions are supported?**
-A: Python 3.9, 3.10, 3.11, 3.12. See [pyproject.toml](pyproject.toml).
+A: Python 3.10 to 3.14, tested in CI. See [pyproject.toml](pyproject.toml).
 
 ---
 

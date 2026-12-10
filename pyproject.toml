@@ -56,6 +56,8 @@ version = { attr = "episia.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
+# Placeholders for v0.2 (empty for now): not shipped in the wheel
+exclude = ["episia.simulation*", "episia.compatibility*"]
 
 [tool.setuptools.package-data]
 "episia.viz" = ["themes/*.mplstyle"]

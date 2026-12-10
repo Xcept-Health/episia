@@ -89,22 +89,6 @@ class EpiResult(ABC):
             )
         fig = func(self, backend=backend, **kwargs)
 
-        # Auto-open in browser for Plotly figures in script context
-        if backend == "plotly":
-            try:
-                import plotly.io as pio
-                # Only force browser renderer if running as a script (not notebook)
-                _in_notebook = False
-                try:
-                    from IPython import get_ipython
-                    _in_notebook = get_ipython() is not None
-                except ImportError:
-                    pass
-                if not _in_notebook:
-                    pio.renderers.default = "browser"
-            except ImportError:
-                pass
-
         return fig
 
     @staticmethod

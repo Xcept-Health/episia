@@ -44,7 +44,7 @@ Advanced usage (direct imports)::
     from episia.data import SurveillanceDataset, AlertEngine
 """
 
-__version__      = "0.1.3"
+__version__      = "0.1.4"
 __author__       = "Fildouindé Ariel Shadrac Ouedraogo"
 __email__        = "arielshadrac@gmail.com"
 __organization__ = "Xcept-Health"
@@ -62,7 +62,13 @@ try:
         _in_notebook = _get_ipython() is not None
     except ImportError:
         pass
-    if not _in_notebook:
+    # Only when no renderer is set and a display is likely: on a headless
+    # server, forcing "browser" made fig.show() raise.
+    import os as _os
+    import sys as _sys
+    _has_display = (_sys.platform in ("win32", "darwin")
+                    or bool(_os.environ.get("DISPLAY") or _os.environ.get("WAYLAND_DISPLAY")))
+    if not _in_notebook and not _pio.renderers.default and _has_display:
         _pio.renderers.default = "browser"
     del _pio, _in_notebook
 except ImportError:
