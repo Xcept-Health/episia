@@ -319,42 +319,61 @@ def likelihood_ratio_ci(
     fp: int,
     fn: int,
     tn: int,
-    confidence: float = 0.95
+    confidence: float = 0.95,
+    kind: Optional[str] = None,
 ) -> Tuple[float, float]:
     """
-    Calculate confidence interval for likelihood ratio.
-    
+    Confidence interval for a likelihood ratio (Katz log method; Simel et al. 1991).
+
+    LR+ = sens / (1 - spec) = [tp / (tp + fn)] / [fp / (fp + tn)]
+    LR- = (1 - sens) / spec = [fn / (tp + fn)] / [tn / (fp + tn)]
+
     Args:
-        lr: Likelihood ratio (positive or negative)
-        tp, fp, fn, tn: 2x2 table counts
-        confidence: Confidence level
-        
+        lr: The likelihood ratio, used only to tell LR+ from LR- when
+            ``kind`` is not given.
+        tp, fp, fn, tn: 2x2 table counts.
+        confidence: Confidence level.
+        kind: ``"positive"`` or ``"negative"``. If omitted, inferred by
+            matching ``lr`` to the LR+ and LR- of the table.
+
     Returns:
-        Tuple of (lower, upper) CI bounds
+        Tuple of (lower, upper) CI bounds. If a count used is zero, 0.5 is
+        added to both counts and both group sizes.
+
+    Example:
+        >>> lo, hi = likelihood_ratio_ci(8.0, tp=80, fp=10, fn=20, tn=90)
+        >>> round(lo, 2), round(hi, 2)
+        (4.41, 14.52)
     """
-    if lr <= 0:
-        return 0.0, 0.0
-    
-    # Log transformation for CI
-    log_lr = np.log(lr)
-    
-    if lr == float('inf'):
-        # Handle infinite LR
-        return float('inf'), float('inf')
-    
-    # Standard error on log scale
-    if lr > 1:  # Positive LR
-        var_log_lr = (1/tp - 1/(tp + fn) + 1/fp - 1/(fp + tn))
-    else:  # Negative LR
-        var_log_lr = (1/fn - 1/(tp + fn) + 1/tn - 1/(fp + tn))
-    
-    se_log_lr = np.sqrt(max(var_log_lr, 0))
+    n_dis, n_nodis = tp + fn, fp + tn
+    if n_dis == 0 or n_nodis == 0:
+        return float('nan'), float('nan')
+
+    if kind is None:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            lr_pos = (tp / n_dis) / (fp / n_nodis) if fp else float('inf')
+            lr_neg = (fn / n_dis) / (tn / n_nodis) if tn else float('inf')
+        if np.isclose(lr, lr_pos):
+            kind = "positive"
+        elif np.isclose(lr, lr_neg):
+            kind = "negative"
+        else:
+            raise ValueError("lr matches neither LR+ nor LR- of the table; "
+                             "pass kind='positive' or kind='negative'.")
+
+    if kind == "positive":
+        x1, n1, x0, n0 = tp, n_dis, fp, n_nodis
+    elif kind == "negative":
+        x1, n1, x0, n0 = fn, n_dis, tn, n_nodis
+    else:
+        raise ValueError("kind must be 'positive' or 'negative'")
+
+    if x1 == 0 or x0 == 0:
+        x1, x0, n1, n0 = x1 + 0.5, x0 + 0.5, n1 + 0.5, n0 + 0.5
+    log_lr = np.log((x1 / n1) / (x0 / n0))
+    se = np.sqrt(max(1 / x1 - 1 / n1 + 1 / x0 - 1 / n0, 0.0))
     z = stats.norm.ppf(1 - (1 - confidence) / 2)
-    
-    log_ci_lower = log_lr - z * se_log_lr
-    log_ci_upper = log_lr + z * se_log_lr
-    
-    return np.exp(log_ci_lower), np.exp(log_ci_upper)
+    return float(np.exp(log_lr - z * se)), float(np.exp(log_lr + z * se))
 
 
 def predictive_values_from_sens_spec(

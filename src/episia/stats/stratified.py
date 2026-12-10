@@ -66,16 +66,23 @@ class MantelHaenszelResult:
     q_p_value: float
     i_squared: float
     tau_squared: float
-    
+    rd_ci: Tuple[float, float] = (float("nan"), float("nan"))
+    breslow_day: float = float("nan")
+    breslow_day_p_value: float = float("nan")
+    confidence: float = 0.95
+
     def __repr__(self) -> str:
         return f"Mantel-Haenszel OR: {self.common_or:.3f} ({self.or_ci[0]:.3f}-{self.or_ci[1]:.3f})"
-    
+
     def summary(self) -> str:
         """Generate text summary."""
+        level = f"{self.confidence:.0%} CI"
         return (f"Mantel-Haenszel Analysis:\n"
-               f"  Common OR: {self.common_or:.3f} (95% CI: {self.or_ci[0]:.3f}-{self.or_ci[1]:.3f})\n"
-               f"  Common RR: {self.common_rr:.3f} (95% CI: {self.rr_ci[0]:.3f}-{self.rr_ci[1]:.3f})\n"
-               f"  Common RD: {self.common_rd:.3f}\n"
+               f"  Common OR: {self.common_or:.3f} ({level}: {self.or_ci[0]:.3f}-{self.or_ci[1]:.3f})\n"
+               f"  Common RR: {self.common_rr:.3f} ({level}: {self.rr_ci[0]:.3f}-{self.rr_ci[1]:.3f})\n"
+               f"  Common RD: {self.common_rd:.3f} ({level}: {self.rd_ci[0]:.3f}-{self.rd_ci[1]:.3f})\n"
+               f"  MH chi-square: {self.chi2_mh:.3f}, p={self.p_value:.4f}\n"
+               f"  Breslow-Day: {self.breslow_day:.3f}, p={self.breslow_day_p_value:.3f}\n"
                f"  Test for heterogeneity: χ²={self.cochran_q:.3f}, p={self.q_p_value:.3f}\n"
                f"  I² = {self.i_squared:.1f}%, τ² = {self.tau_squared:.3f}")
 
@@ -99,95 +106,113 @@ def mantel_haenszel_or(
     confidence: float = 0.95
 ) -> MantelHaenszelResult:
     """
-    Calculate Mantel-Haenszel pooled odds ratio.
-    
+    Mantel-Haenszel pooled odds ratio, risk ratio and risk difference.
+
+    Each stratum uses the Episia 2x2 layout: a = exposed cases,
+    b = unexposed cases, c = exposed non-cases, d = unexposed non-cases.
+
+    Methods:
+        - OR: Mantel-Haenszel estimate, Robins-Greenland-Breslow (1986)
+          variance for the confidence interval.
+        - RR and RD: Mantel-Haenszel estimates, Greenland-Robins (1985)
+          variances for the confidence intervals.
+        - MH chi-square (no continuity correction) for H0: common OR = 1.
+        - Breslow-Day test and Cochran's Q (Woolf) for homogeneity of the
+          stratum odds ratios.
+
     Args:
         stratified_tables: StratifiedTable or list of Table2x2 objects
         confidence: Confidence level
-        
+
     Returns:
         MantelHaenszelResult object
-        
+
     Example:
         >>> table1 = Table2x2(10, 20, 30, 40)
         >>> table2 = Table2x2(15, 25, 35, 45)
         >>> result = mantel_haenszel_or([table1, table2])
+        >>> round(result.common_or, 4)
+        0.7241
     """
     if isinstance(stratified_tables, list):
         stratified_tables = StratifiedTable(stratified_tables)
     
-    n_strata = len(stratified_tables)
-    
-    # Initialize sums for MH formulas
-    sum_num_or = 0.0
-    sum_den_or = 0.0
-    sum_num_rr = 0.0
-    sum_den_rr = 0.0
-    sum_rd = 0.0
-    sum_var = 0.0
-    
-    # For heterogeneity test
+    z = stats.norm.ppf(1 - (1 - confidence) / 2)
+    nan = float("nan")
+
+    # Sums over strata (strata with fewer than 2 subjects carry no information)
+    R = S = PR = PS_QR = QS = 0.0          # odds ratio (RGB variance)
+    rr_num = rr_den = rr_var = 0.0          # risk ratio (Greenland-Robins)
+    rd_num = rd_w = rd_var = 0.0            # risk difference (Greenland-Robins)
+
+    # For heterogeneity tests (Woolf weights, 0.5 added to strata with a zero cell)
     stratum_or = []
     stratum_weights = []
-    
+
     for table in stratified_tables.tables:
         a, b, c, d = table.a, table.b, table.c, table.d
         n = table.total
-        
-        # MH OR numerator and denominator
-        num_or = a * d / n
-        den_or = b * c / n
-        
-        sum_num_or += num_or
-        sum_den_or += den_or
-        
-        # MH RR
-        num_rr = a * (c + d) / n
-        den_rr = (a + b) * c / n
-        
-        sum_num_rr += num_rr
-        sum_den_rr += den_rr
-        
-        # MH RD
-        sum_rd += (a * (c + d) - c * (a + b)) / n
-        
-        # Variance components
-        if n > 1:
-            R = (a * d) / n
-            S = (b * c) / n
-            P = (a + d) / n
-            Q = (b + c) / n
-            
-            sum_var += (P * R + Q * S) / 2
-        
-        # For heterogeneity
-        if b * c > 0:
-            stratum_or.append((a * d) / (b * c))
-            stratum_weights.append(1 / (1/a + 1/b + 1/c + 1/d))
-    
-    # Calculate common measures
-    common_or = sum_num_or / sum_den_or if sum_den_or > 0 else 0.0
-    common_rr = sum_num_rr / sum_den_rr if sum_den_rr > 0 else 0.0
-    common_rd = sum_rd / n_strata if n_strata > 0 else 0.0
-    
-    # Calculate CI for OR (Robins et al. method)
-    if sum_var > 0:
-        z = stats.norm.ppf(1 - (1 - confidence) / 2)
-        log_or = np.log(common_or)
-        se_log_or = np.sqrt(sum_var / (sum_num_or * sum_den_or))
-        
-        or_ci_lower = np.exp(log_or - z * se_log_or)
-        or_ci_upper = np.exp(log_or + z * se_log_or)
+        if n < 2:
+            continue
+        n1, n0, m1 = a + c, b + d, a + b     # exposed, unexposed, cases
+
+        r, s = a * d / n, b * c / n
+        p, q = (a + d) / n, (b + c) / n
+        R += r
+        S += s
+        PR += p * r
+        PS_QR += p * s + q * r
+        QS += q * s
+
+        rr_num += a * n0 / n
+        rr_den += b * n1 / n
+        rr_var += (n1 * n0 * m1 - a * b * n) / n ** 2
+
+        rd_num += (a * n0 - b * n1) / n
+        rd_w += n1 * n0 / n
+        if n1 > 0 and n0 > 0:
+            rd_var += (a * c * n0 ** 3 + b * d * n1 ** 3) / (n1 * n0 * n ** 2)
+
+        if n1 > 0 and n0 > 0 and m1 > 0 and (c + d) > 0:
+            aa, bb, cc, dd = (a, b, c, d) if 0 not in (a, b, c, d) else (
+                a + 0.5, b + 0.5, c + 0.5, d + 0.5)
+            stratum_or.append((aa * dd) / (bb * cc))
+            stratum_weights.append(1 / (1 / aa + 1 / bb + 1 / cc + 1 / dd))
+
+    # Pooled odds ratio and Robins-Greenland-Breslow interval
+    if S > 0:
+        common_or = R / S
     else:
-        or_ci_lower, or_ci_upper = 0.0, 0.0
-    
-    # CI for RR
-    log_rr = np.log(common_rr)
-    var_log_rr = (sum_num_rr / (sum_num_rr**2) + sum_den_rr / (sum_den_rr**2))
-    se_log_rr = np.sqrt(var_log_rr) if var_log_rr > 0 else 0.0
-    
-    rr_ci_lower = np.exp(log_rr - z * se_log_rr)
-    rr_ci_upper = np.exp(log_rr + z * se_log_rr)
+        common_or = float("inf") if R > 0 else nan
+    if R > 0 and S > 0:
+        var_log_or = PR / (2 * R ** 2) + PS_QR / (2 * R * S) + QS / (2 * S ** 2)
+        se = np.sqrt(var_log_or)
+        or_ci_lower = float(np.exp(np.log(common_or) - z * se))
+        or_ci_upper = float(np.exp(np.log(common_or) + z * se))
+    else:
+        or_ci_lower, or_ci_upper = nan, nan
+
+    # Pooled risk ratio and Greenland-Robins interval
+    if rr_den > 0:
+        common_rr = rr_num / rr_den
+    else:
+        common_rr = float("inf") if rr_num > 0 else nan
+    if rr_num > 0 and rr_den > 0:
+        se = np.sqrt(rr_var / (rr_num * rr_den))
+        rr_ci_lower = float(np.exp(np.log(common_rr) - z * se))
+        rr_ci_upper = float(np.exp(np.log(common_rr) + z * se))
+    else:
+        rr_ci_lower, rr_ci_upper = nan, nan
+
+    # Pooled risk difference and Greenland-Robins interval
+    if rd_w > 0:
+        common_rd = rd_num / rd_w
+        se = np.sqrt(rd_var) / rd_w
+        rd_ci = (float(common_rd - z * se), float(common_rd + z * se))
+    else:
+        common_rd, rd_ci = nan, (nan, nan)
+
+    breslow = _breslow_day_test(stratified_tables, common_or)
     
     # Test for heterogeneity (Cochran's Q)
     if len(stratum_or) > 1:
@@ -228,7 +253,11 @@ def mantel_haenszel_or(
         cochran_q=cochran_q,
         q_p_value=q_p_value,
         i_squared=i_squared,
-        tau_squared=tau_squared
+        tau_squared=tau_squared,
+        rd_ci=rd_ci,
+        breslow_day=breslow["statistic"],
+        breslow_day_p_value=breslow["p_value"],
+        confidence=confidence,
     )
 
 
@@ -282,13 +311,16 @@ def test_effect_modification(
     Returns:
         Dictionary with test statistics
     """
+    if isinstance(stratified_tables, list):
+        stratified_tables = StratifiedTable(stratified_tables)
     if len(stratified_tables) < 2:
         return {"statistic": 0.0, "p_value": 1.0, "df": 0}
-    
+
     if method == "woolf":
         return _woolf_test(stratified_tables)
-    else:  # breslow_day
+    if method == "breslow_day":
         return _breslow_day_test(stratified_tables)
+    raise ValueError("method must be 'breslow_day' or 'woolf'")
 
 
 def _woolf_test(stratified_tables: StratifiedTable) -> Dict[str, float]:
@@ -297,12 +329,14 @@ def _woolf_test(stratified_tables: StratifiedTable) -> Dict[str, float]:
     stratum_weights = []
     
     for table in stratified_tables.tables:
-        if table.b * table.c > 0:
-            or_val = (table.a * table.d) / (table.b * table.c)
-            stratum_or.append(or_val)
-            # Inverse variance weight
-            weight = 1 / (1/table.a + 1/table.b + 1/table.c + 1/table.d)
-            stratum_weights.append(weight)
+        a, b, c, d = table.a, table.b, table.c, table.d
+        if min(a + c, b + d, a + b, c + d) == 0:
+            continue  # stratum carries no information on the odds ratio
+        if 0 in (a, b, c, d):
+            a, b, c, d = a + 0.5, b + 0.5, c + 0.5, d + 0.5
+        stratum_or.append((a * d) / (b * c))
+        # Inverse variance weight
+        stratum_weights.append(1 / (1 / a + 1 / b + 1 / c + 1 / d))
     
     if len(stratum_or) < 2:
         return {"statistic": 0.0, "p_value": 1.0, "df": 0}
@@ -324,11 +358,48 @@ def _woolf_test(stratified_tables: StratifiedTable) -> Dict[str, float]:
     }
 
 
-def _breslow_day_test(stratified_tables: StratifiedTable) -> Dict[str, float]:
-    """Breslow-Day test for homogeneity of odds ratios."""
-    # This is a simplified implementation
-    # Full BD test requires iterative fitting
-    return _woolf_test(stratified_tables)  # Use Woolf as approximation
+def _breslow_day_test(stratified_tables: StratifiedTable,
+                      common_or: Optional[float] = None) -> Dict[str, float]:
+    """
+    Breslow-Day test for homogeneity of odds ratios (without Tarone's
+    adjustment).
+
+    For each stratum, the expected exposed-case count A under the common
+    Mantel-Haenszel odds ratio solves A * D / (B * C) = OR_MH with the
+    stratum margins fixed; the statistic is sum (a - A)^2 / Var(a).
+    """
+    from scipy.optimize import brentq
+
+    tables = [t for t in stratified_tables.tables
+              if min(t.a + t.c, t.b + t.d, t.a + t.b, t.c + t.d) > 0]
+    nan_result = {"test": "breslow_day", "statistic": float("nan"),
+                  "p_value": float("nan"), "df": max(len(tables) - 1, 0)}
+    if len(tables) < 2:
+        return nan_result
+    if common_or is None:
+        R = sum(t.a * t.d / t.total for t in tables)
+        S = sum(t.b * t.c / t.total for t in tables)
+        common_or = R / S if S > 0 else float("inf")
+    if not np.isfinite(common_or) or common_or <= 0:
+        return nan_result
+
+    statistic = 0.0
+    for t in tables:
+        n, n1, m1 = t.total, t.a + t.c, t.a + t.b
+        lo, hi = max(0, m1 + n1 - n), min(m1, n1)
+        if lo == hi:
+            continue  # a is fixed by the margins
+
+        def excess(A):
+            return A * (n - m1 - n1 + A) - common_or * (m1 - A) * (n1 - A)
+
+        A = brentq(excess, lo, hi)
+        var = 1 / (1 / A + 1 / (m1 - A) + 1 / (n1 - A) + 1 / (n - m1 - n1 + A))
+        statistic += (t.a - A) ** 2 / var
+
+    df = len(tables) - 1
+    return {"test": "breslow_day", "statistic": float(statistic),
+            "p_value": float(stats.chi2.sf(statistic, df)), "df": df}
 
 
 def direct_standardization(

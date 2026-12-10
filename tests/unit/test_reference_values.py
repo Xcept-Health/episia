@@ -140,3 +140,152 @@ def test_no_cases_gives_undefined_ratio_and_not_significant():
     assert math.isnan(result.estimate)
     assert result.significant is False
     assert result.p_value is None
+
+
+# --------------------------------------------------------------------------- #
+#  Mantel-Haenszel (Xcept-Health/episia#13)
+# --------------------------------------------------------------------------- #
+
+from statsmodels.stats.contingency_tables import StratifiedTable as SMStratified  # noqa: E402
+
+from episia.stats.stratified import mantel_haenszel_or  # noqa: E402
+from episia.stats.stratified import test_effect_modification as effect_modification  # noqa: E402
+
+STRATA_SETS = [
+    [(18, 8, 26, 22), (12, 4, 5, 10)],          # validation notebook strata
+    [(10, 20, 30, 40), (15, 25, 35, 45)],
+    [(30, 12, 70, 88), (8, 10, 92, 90), (22, 9, 78, 91)],
+]
+
+
+def _sm_strata(strata):
+    # statsmodels: exposure in rows, cases in the first column
+    return SMStratified([[[a, c], [b, d]] for a, b, c, d in strata])
+
+
+@pytest.mark.parametrize("confidence", [0.90, 0.95])
+@pytest.mark.parametrize("strata", STRATA_SETS)
+def test_mantel_haenszel_matches_statsmodels(strata, confidence):
+    result = mantel_haenszel_or([Table2x2(*s) for s in strata], confidence=confidence)
+    ref = _sm_strata(strata)
+    lo, hi = ref.oddsratio_pooled_confint(alpha=1 - confidence)
+    assert result.common_or == pytest.approx(ref.oddsratio_pooled, rel=1e-10)
+    assert result.or_ci[0] == pytest.approx(lo, rel=1e-8)      # Robins-Greenland-Breslow
+    assert result.or_ci[1] == pytest.approx(hi, rel=1e-8)
+    assert result.common_rr == pytest.approx(ref.riskratio_pooled, rel=1e-10)
+    assert result.chi2_mh == pytest.approx(ref.test_null_odds(correction=False).statistic, rel=1e-8)
+    bd = ref.test_equal_odds(adjust=False)
+    assert result.breslow_day == pytest.approx(bd.statistic, rel=1e-6)
+    assert result.breslow_day_p_value == pytest.approx(bd.pvalue, rel=1e-6)
+
+
+def test_mantel_haenszel_rr_on_notebook_strata():
+    # Reviewer's check: statsmodels and OpenEpi give 1.83 (Episia 0.1.3 gave 1.49)
+    result = mantel_haenszel_or([Table2x2(18, 8, 26, 22), Table2x2(12, 4, 5, 10)])
+    assert result.common_rr == pytest.approx(1.8297, abs=1e-4)
+
+
+@pytest.mark.parametrize("cells", TABLES_2X2)
+def test_mantel_haenszel_single_stratum_reduces_to_crude(cells):
+    # With one stratum, the Greenland-Robins variances reduce to the Katz (RR)
+    # and Wald (RD) variances of the crude table.
+    table = Table2x2(*cells)
+    result = mantel_haenszel_or([table])
+    rr = table.risk_ratio()
+    rd = table.risk_difference()
+    assert result.rr_ci == pytest.approx((rr.ci_lower, rr.ci_upper), rel=1e-10)
+    assert result.common_rd == pytest.approx(rd["estimate"], rel=1e-10)
+    assert result.rd_ci == pytest.approx((rd["ci_lower"], rd["ci_upper"]), rel=1e-10)
+
+
+def test_mantel_haenszel_zero_cells_do_not_crash():
+    result = mantel_haenszel_or([Table2x2(0, 3, 10, 7), Table2x2(5, 0, 5, 10)])
+    assert math.isfinite(result.common_or)
+    assert result.or_ci[0] < result.common_or < result.or_ci[1]
+
+
+def test_breslow_day_is_not_woolf():
+    strata = [Table2x2(*s) for s in STRATA_SETS[2]]
+    bd = effect_modification(strata, method="breslow_day")
+    woolf = effect_modification(strata, method="woolf")
+    assert bd["statistic"] != pytest.approx(woolf["statistic"])
+
+
+# --------------------------------------------------------------------------- #
+#  Other formulas from Xcept-Health/episia#14
+# --------------------------------------------------------------------------- #
+
+import warnings  # noqa: E402
+
+import numpy as np  # noqa: E402
+import statsmodels.api as sm  # noqa: E402
+from scipy.stats import chi2_contingency  # noqa: E402
+from statsmodels.stats.proportion import confint_proportions_2indep  # noqa: E402
+
+from episia.stats.diagnostic import diagnostic_test_2x2, likelihood_ratio_ci  # noqa: E402
+from episia.stats.regression import logistic_regression  # noqa: E402
+from episia.stats.samplesize import fleiss_correction  # noqa: E402
+
+DIAGNOSTIC_TABLES = [(80, 10, 20, 90), (30, 40, 70, 60), (45, 5, 5, 45), (12, 30, 8, 50)]
+
+
+@pytest.mark.parametrize("tp,fp,fn,tn", DIAGNOSTIC_TABLES)
+def test_likelihood_ratio_ci_matches_statsmodels(tp, fp, fn, tn):
+    # Covers LR+ below 1 and LR- above 1, where 0.1.3 used the wrong variance
+    res = diagnostic_test_2x2(tp, fp, fn, tn)
+    for lr, x1, x0, kind in [(res.lr_positive, tp, fp, "positive"),
+                             (res.lr_negative, fn, tn, "negative")]:
+        lo, hi = likelihood_ratio_ci(lr, tp, fp, fn, tn)
+        ref = confint_proportions_2indep(x1, tp + fn, x0, fp + tn,
+                                         compare="ratio", method="log")
+        assert (lo, hi) == pytest.approx(ref, rel=1e-10), kind
+
+
+@pytest.mark.parametrize("cells", TABLES_2X2 + [(5, 0, 1, 4), (3, 3, 4, 4)])
+def test_yates_chi_square_matches_scipy(cells):
+    a, b, c, d = cells
+    ref = chi2_contingency([[a, b], [c, d]], correction=True)
+    result = Table2x2(*cells).chi_square(correction=True)
+    assert result["chi2"] == pytest.approx(ref[0], rel=1e-10, abs=1e-12)
+    assert result["p_value"] == pytest.approx(ref[1], rel=1e-10)
+
+
+def test_fleiss_correction_formula():
+    # n' = n/4 (1 + sqrt(1 + 4 / (n |p1 - p2|)))^2 with equal groups
+    n, p1, p2 = 141.0, 0.4615, 0.30
+    expected = np.ceil(n / 4 * (1 + np.sqrt(1 + 4 / (n * abs(p1 - p2)))) ** 2)
+    assert fleiss_correction(n, p1=p1, p2=p2) == expected
+
+
+def test_fleiss_correction_needs_proportions():
+    with pytest.raises(ValueError):
+        fleiss_correction(100)
+
+
+@pytest.fixture
+def logistic_sample():
+    rng = np.random.default_rng(42)
+    X = rng.normal(size=(300, 2))
+    y = (rng.random(300) < 1 / (1 + np.exp(-(0.5 + 1.2 * X[:, 0] - 0.8 * X[:, 1])))).astype(float)
+    return X, y
+
+
+@pytest.mark.parametrize("method", ["irls", "newton"])
+def test_logistic_regression_matches_statsmodels(logistic_sample, method):
+    X, y = logistic_sample
+    result = logistic_regression(X, y, method=method)
+    ref = sm.Logit(y, sm.add_constant(X)).fit(disp=0)
+    assert result.convergence
+    assert result.coefficients == pytest.approx(ref.params, rel=1e-6)
+    assert result.log_likelihood == pytest.approx(ref.llf, rel=1e-8)
+
+
+def test_logistic_regression_warns_when_not_converged():
+    # Perfect separation: the MLE does not exist
+    X = np.array([[0.0], [1.0], [2.0], [3.0], [4.0], [5.0]])
+    y = np.array([0.0, 0.0, 0.0, 1.0, 1.0, 1.0])
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = logistic_regression(X, y, method="newton", max_iter=25)
+    assert not result.convergence
+    assert any("did not converge" in str(w.message) for w in caught)

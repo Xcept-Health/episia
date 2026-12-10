@@ -564,26 +564,41 @@ def power_calculation(
 
 def fleiss_correction(
     n_uncorrected: float,
-    continuity_correction: bool = True
+    p1: Optional[float] = None,
+    p2: Optional[float] = None,
+    continuity_correction: bool = True,
+    r: float = 1.0,
 ) -> float:
     """
-    Apply Fleiss continuity correction to sample size.
-    
+    Fleiss continuity correction for a two-group sample size.
+
+    n' = n / 4 * (1 + sqrt(1 + 2 (r + 1) / (n r |p1 - p2|)))^2
+
+    (Fleiss, Levin & Paik 2003, eq. 4.19; with r = 1 the term is
+    4 / (n |p1 - p2|)).
+
     Args:
-        n_uncorrected: Sample size without correction
-        continuity_correction: Apply correction if True
-        
+        n_uncorrected: Uncorrected sample size of the first group.
+        p1, p2: The two proportions being compared.
+        continuity_correction: Apply the correction if True.
+        r: Ratio of the second group size to the first (default 1).
+
     Returns:
-        Corrected sample size
+        Corrected sample size of the first group, rounded up.
+
+    Example:
+        >>> fleiss_correction(141, p1=0.4615, p2=0.30)
+        154.0
     """
     if not continuity_correction:
         return n_uncorrected
-    
-    # Fleiss' recommended correction
-    correction = 2 / abs(n_uncorrected)
-    n_corrected = n_uncorrected * (1 + np.sqrt(1 + correction))**2 / 4
-    
-    return np.ceil(n_corrected)
+    if p1 is None or p2 is None:
+        raise ValueError("fleiss_correction needs p1 and p2 (the two proportions)")
+    delta = abs(p1 - p2)
+    if delta == 0:
+        raise ValueError("p1 and p2 must differ")
+    term = 2 * (r + 1) / (n_uncorrected * r * delta)
+    return float(np.ceil(n_uncorrected / 4 * (1 + np.sqrt(1 + term)) ** 2))
 
 
 def design_effect_deff(

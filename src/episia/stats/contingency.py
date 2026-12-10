@@ -439,12 +439,14 @@ class Table2x2:
         e_d = (self.total_non_cases * self.total_unexposed) / total
         
         if correction:
-            # Yates' corrected chi-square
+            # Yates' corrected chi-square. As in R and scipy, |O - E| is never
+            # reduced below 0 (OpenEpi does not cap it, so it can differ when
+            # |O - E| < 0.5).
             chi2 = (
-                (abs(self.a - e_a) - 0.5)**2 / e_a +
-                (abs(self.b - e_b) - 0.5)**2 / e_b +
-                (abs(self.c - e_c) - 0.5)**2 / e_c +
-                (abs(self.d - e_d) - 0.5)**2 / e_d
+                max(abs(self.a - e_a) - 0.5, 0)**2 / e_a +
+                max(abs(self.b - e_b) - 0.5, 0)**2 / e_b +
+                max(abs(self.c - e_c) - 0.5, 0)**2 / e_c +
+                max(abs(self.d - e_d) - 0.5, 0)**2 / e_d
             )
         else:
             # Pearson chi-square

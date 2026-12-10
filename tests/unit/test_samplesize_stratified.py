@@ -391,7 +391,7 @@ class TestHelpers:
         assert fleiss_correction(100, continuity_correction=False) == 100
 
     def test_fleiss_with_correction_larger(self):
-        n = fleiss_correction(100, continuity_correction=True)
+        n = fleiss_correction(100, p1=0.2, p2=0.4, continuity_correction=True)
         assert n >= 100
 
     def test_design_effect_icc_zero(self):

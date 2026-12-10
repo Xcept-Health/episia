@@ -6,7 +6,9 @@ for count data.
 """
 
 import math
+import warnings
 import numpy as np
+from scipy.special import expit
 from typing import Tuple, Optional, Dict, List
 from dataclasses import dataclass
 from enum import Enum
@@ -169,6 +171,12 @@ def logistic_regression(
         beta, converged, iterations, log_likelihood = _newton_logistic(X, y, beta, max_iter, tol)
     else:
         raise ValueError(f"Unknown method: {method}")
+    if not converged:
+        warnings.warn(
+            f"Logistic regression did not converge in {max_iter} iterations "
+            "(possible separation); estimates may be unreliable.",
+            RuntimeWarning, stacklevel=2,
+        )
     
     # Calculate standard errors and confidence intervals
     se, p_values = _logistic_standard_errors(X, y, beta)
@@ -200,6 +208,12 @@ def logistic_regression(
     )
 
 
+def _logistic_log_likelihood(X: np.ndarray, y: np.ndarray, beta: np.ndarray) -> float:
+    """Binomial log-likelihood of a logistic model."""
+    p = np.clip(expit(X @ beta), 1e-10, 1 - 1e-10)
+    return float(np.sum(y * np.log(p) + (1 - y) * np.log(1 - p)))
+
+
 def _irls_logistic(
     X: np.ndarray,
     y: np.ndarray,
@@ -211,47 +225,24 @@ def _irls_logistic(
     Iteratively Reweighted Least Squares for logistic regression.
     """
     beta = beta_init.copy()
-    n_obs = X.shape[0]
-    
+    converged = False
     for iteration in range(max_iter):
-        # Current predictions
         linear_predictor = X @ beta
-        p = 1 / (1 + np.exp(-linear_predictor))
-        
-        # Avoid extreme probabilities
-        p = np.clip(p, 1e-10, 1 - 1e-10)
-        
-        # Weights and working response
-        W = np.diag(p * (1 - p))
-        z = linear_predictor + (y - p) / (p * (1 - p))
-        
-        # Update beta
-        XTW = X.T @ W
-        XTWX = XTW @ X
-        XTWz = XTW @ z
-        
+        p = np.clip(expit(linear_predictor), 1e-10, 1 - 1e-10)
+        w = p * (1 - p)
+        z = linear_predictor + (y - p) / w
+        XTW = X.T * w
         try:
-            beta_new = np.linalg.solve(XTWX, XTWz)
+            beta_new = np.linalg.solve(XTW @ X, XTW @ z)
         except np.linalg.LinAlgError:
-            # Use pseudo-inverse if singular
-            beta_new = np.linalg.pinv(XTWX) @ XTWz
-        
-        # Check convergence
-        if np.max(np.abs(beta_new - beta)) < tol:
-            beta = beta_new
-            break
-        
+            beta_new = np.linalg.pinv(XTW @ X) @ (XTW @ z)
+        step = np.max(np.abs(beta_new - beta))
         beta = beta_new
-    
-    # Calculate log-likelihood
-    linear_predictor = X @ beta
-    p = 1 / (1 + np.exp(-linear_predictor))
-    p = np.clip(p, 1e-10, 1 - 1e-10)
-    log_likelihood = np.sum(y * np.log(p) + (1 - y) * np.log(1 - p))
-    
-    converged = iteration < max_iter - 1
-    
-    return beta, converged, iteration + 1, log_likelihood
+        if step < tol:
+            converged = True
+            break
+
+    return beta, converged, iteration + 1, _logistic_log_likelihood(X, y, beta)
 
 
 def _newton_logistic(
@@ -263,46 +254,27 @@ def _newton_logistic(
 ) -> Tuple[np.ndarray, bool, int, float]:
     """
     Newton-Raphson method for logistic regression.
+
+    Each step solves I(beta) delta = U(beta), with U the score (gradient of
+    the log-likelihood) and I the observed information (minus the Hessian),
+    then moves uphill: beta <- beta + delta.
     """
     beta = beta_init.copy()
-    
+    converged = False
     for iteration in range(max_iter):
-        linear_predictor = X @ beta
-        p = 1 / (1 + np.exp(-linear_predictor))
-        p = np.clip(p, 1e-10, 1 - 1e-10)
-        
-        # Gradient
+        p = np.clip(expit(X @ beta), 1e-10, 1 - 1e-10)
         gradient = X.T @ (y - p)
-        
-        # Hessian
-        W = np.diag(p * (1 - p))
-        hessian = -X.T @ W @ X
-        
+        information = (X.T * (p * (1 - p))) @ X
         try:
-            # Newton update
-            delta = np.linalg.solve(-hessian, gradient)
+            delta = np.linalg.solve(information, gradient)
         except np.linalg.LinAlgError:
-            # Use gradient descent if Hessian is singular
-            delta = 0.01 * gradient
-        
-        beta_new = beta - delta
-        
-        # Check convergence
-        if np.max(np.abs(beta_new - beta)) < tol:
-            beta = beta_new
+            delta = np.linalg.pinv(information) @ gradient
+        beta = beta + delta
+        if np.max(np.abs(delta)) < tol:
+            converged = True
             break
-        
-        beta = beta_new
-    
-    # Log-likelihood
-    linear_predictor = X @ beta
-    p = 1 / (1 + np.exp(-linear_predictor))
-    p = np.clip(p, 1e-10, 1 - 1e-10)
-    log_likelihood = np.sum(y * np.log(p) + (1 - y) * np.log(1 - p))
-    
-    converged = iteration < max_iter - 1
-    
-    return beta, converged, iteration + 1, log_likelihood
+
+    return beta, converged, iteration + 1, _logistic_log_likelihood(X, y, beta)
 
 
 def _logistic_standard_errors(
@@ -469,7 +441,7 @@ def poisson_regression(
         log_likelihood=log_likelihood,
         aic=aic,
         bic=bic,
-        convergence=iteration < max_iter - 1,
+        convergence=bool(np.max(np.abs(delta)) < tol),
         iterations=iteration + 1
     )
 
