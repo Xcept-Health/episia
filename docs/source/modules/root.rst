@@ -34,7 +34,7 @@ Version Information
 
 .. data:: __author__
    :type: str
-   :value: "Fidlouindé Ariel Shadrac Ouedraogo"
+   :value: "Fildouindé Ariel Shadrac Ouedraogo"
 
    Package author.
 
