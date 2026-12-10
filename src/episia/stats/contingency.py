@@ -12,12 +12,37 @@ from dataclasses import dataclass
 from enum import Enum
 
 class ConfidenceMethod(Enum):
-    """Methods for calculating confidence intervals."""
-    
+    """
+    Methods for calculating confidence intervals.
+
+    Risk ratio: WALD (Katz log interval, the default), DELTA (same interval,
+    the delta method on log RR), SCORE (Miettinen-Nurminen score interval).
+    Odds ratio: WALD (Woolf log interval, the default), EXACT (conditional
+    maximum likelihood exact interval, as in Fisher's exact test).
+    """
+
     WALD = "wald"
     DELTA = "delta"
     SCORE = "score"
     EXACT = "exact"
+
+
+def _as_method(method: Union[str, "ConfidenceMethod"]) -> "ConfidenceMethod":
+    """Accept a ConfidenceMethod or its name ("wald", "score", ...)."""
+    if isinstance(method, ConfidenceMethod):
+        return method
+    try:
+        return ConfidenceMethod(str(method).strip().lower())
+    except ValueError:
+        valid = ", ".join(repr(m.value) for m in ConfidenceMethod)
+        raise ValueError(f"Unknown method {method!r}. Use one of {valid}.") from None
+
+
+def _ci_excludes(ci_lower: float, ci_upper: float, null_value: float) -> bool:
+    """True if a finite, well-defined interval excludes the null value."""
+    if np.isnan(ci_lower) or np.isnan(ci_upper):
+        return False
+    return not (ci_lower <= null_value <= ci_upper)
     
 @dataclass
 class RiskRatioResult:
@@ -28,6 +53,8 @@ class RiskRatioResult:
     method: str
     table: "Table2x2"
     null_value: float = 1.0
+    p_value: Optional[float] = None
+    confidence: float = 0.95
 
     def __repr__(self) -> str:
         sig = " *" if self.significant else ""
@@ -35,24 +62,8 @@ class RiskRatioResult:
 
     @property
     def significant(self) -> bool:
-        """True if the 95% CI does not contain the null value (1.0)."""
-        return not (self.ci_lower <= self.null_value <= self.ci_upper)
-
-    @property
-    def p_value(self) -> Optional[float]:
-        """Approximate two-sided p-value from the CI (Wald method)."""
-        import math
-        if self.estimate <= 0:
-            return None
-        try:
-            from scipy import stats as _stats
-            se = (math.log(self.ci_upper) - math.log(self.ci_lower)) / (2 * 1.96)
-            if se == 0:
-                return None
-            z = abs(math.log(self.estimate)) / se
-            return float(2 * (1 - _stats.norm.cdf(z)))
-        except Exception:
-            return None
+        """True if the confidence interval excludes the null value (1.0)."""
+        return _ci_excludes(self.ci_lower, self.ci_upper, self.null_value)
 
     def to_dict(self) -> Dict:
         """Return a JSON-serializable dictionary."""
@@ -70,12 +81,14 @@ class RiskRatioResult:
 
     def plot(self, backend: str = "plotly", **kwargs):
         """Forest-style plot for this risk ratio."""
-        from api.results import make_ci, make_association
+        from ..api.results import make_association
         result = make_association(
             measure="risk_ratio",
             estimate=self.estimate,
             ci_lower=self.ci_lower,
             ci_upper=self.ci_upper,
+            confidence=self.confidence,
+            method=self.method,
             p_value=self.p_value,
             null_value=self.null_value,
         )
@@ -90,6 +103,8 @@ class OddsRatioResult:
     method: str
     table: "Table2x2"
     null_value: float = 1.0
+    p_value: Optional[float] = None
+    confidence: float = 0.95
 
     def __repr__(self) -> str:
         sig = " *" if self.significant else ""
@@ -97,24 +112,8 @@ class OddsRatioResult:
 
     @property
     def significant(self) -> bool:
-        """True if the 95% CI does not contain the null value (1.0)."""
-        return not (self.ci_lower <= self.null_value <= self.ci_upper)
-
-    @property
-    def p_value(self) -> Optional[float]:
-        """Approximate two-sided p-value from the CI."""
-        import math
-        if self.estimate <= 0:
-            return None
-        try:
-            from scipy import stats as _stats
-            se = (math.log(self.ci_upper) - math.log(self.ci_lower)) / (2 * 1.96)
-            if se == 0:
-                return None
-            z = abs(math.log(self.estimate)) / se
-            return float(2 * (1 - _stats.norm.cdf(z)))
-        except Exception:
-            return None
+        """True if the confidence interval excludes the null value (1.0)."""
+        return _ci_excludes(self.ci_lower, self.ci_upper, self.null_value)
 
     def to_dict(self) -> Dict:
         """Return a JSON-serializable dictionary."""
@@ -132,12 +131,14 @@ class OddsRatioResult:
 
     def plot(self, backend: str = "plotly", **kwargs):
         """Forest-style plot for this odds ratio."""
-        from api.results import make_association
+        from ..api.results import make_association
         result = make_association(
             measure="odds_ratio",
             estimate=self.estimate,
             ci_lower=self.ci_lower,
             ci_upper=self.ci_upper,
+            confidence=self.confidence,
+            method=self.method,
             p_value=self.p_value,
             null_value=self.null_value,
         )
@@ -267,8 +268,8 @@ class Table2x2:
     
     #  CORE EPIDEMIOLOGICAL MEASURES 
     
-    def risk_ratio(self, 
-                   method: ConfidenceMethod = ConfidenceMethod.WALD,
+    def risk_ratio(self,
+                   method: Union[str, ConfidenceMethod] = ConfidenceMethod.WALD,
                    confidence: float = 0.95) -> RiskRatioResult:
         """
         Calculate risk ratio (relative risk) with confidence interval.
@@ -289,31 +290,36 @@ class Table2x2:
             0.75
         """
         
-        # Calculate point estimate
+        method = _as_method(method)
+
+        # Point estimate (undefined when there are no cases at all)
         if self.risk_unexposed == 0:
-            rr = float('inf') if self.risk_exposed > 0 else 0.0
+            rr = float('inf') if self.risk_exposed > 0 else float('nan')
         else:
             rr = self.risk_exposed / self.risk_unexposed
-        
-        # Calculate confidence interval based on method
-        if method == ConfidenceMethod.WALD:
-            ci_lower, ci_upper = self._wald_ci_rr(rr, confidence)
+
+        # WALD and DELTA are the same interval (delta method on log RR, Katz)
+        if method in (ConfidenceMethod.WALD, ConfidenceMethod.DELTA):
+            ci_lower, ci_upper = self._wald_ci_rr(confidence)
         elif method == ConfidenceMethod.SCORE:
             ci_lower, ci_upper = self._score_ci_rr(confidence)
         else:
-            # Default to delta method
-            ci_lower, ci_upper = self._delta_ci_rr(rr, confidence)
-        
+            raise ValueError(
+                "Risk ratio intervals: use 'wald' (default), 'delta' or 'score'."
+            )
+
         return RiskRatioResult(
             estimate=rr,
             ci_lower=ci_lower,
             ci_upper=ci_upper,
             method=method.value,
-            table=self
+            table=self,
+            p_value=self._wald_p_value(*self._log_se_rr()),
+            confidence=confidence,
         )
         
     def odds_ratio(self,
-                   method: ConfidenceMethod = ConfidenceMethod.WALD,
+                   method: Union[str, ConfidenceMethod] = ConfidenceMethod.WALD,
                    confidence: float = 0.95) -> OddsRatioResult:
         """
         Calculate odds ratio with confidence interval.
@@ -334,28 +340,33 @@ class Table2x2:
             0.6667
         """
         
-        # Calculate point estimate
+        method = _as_method(method)
+
+        # Point estimate (undefined when a*d and b*c are both zero)
         if self.b * self.c == 0:
-            # Handle cases with zero cells
-            if self.a * self.d > 0:
-                or_est = float('inf')
-            else:
-                or_est = 0.0
+            or_est = float('inf') if self.a * self.d > 0 else float('nan')
         else:
             or_est = (self.a * self.d) / (self.b * self.c)
-        
-        # Calculate confidence interval
+
         if method == ConfidenceMethod.EXACT:
             ci_lower, ci_upper = self._exact_ci_or(confidence)
+            p_value = self.fisher_exact()["p_value"]
+        elif method in (ConfidenceMethod.WALD, ConfidenceMethod.DELTA):
+            ci_lower, ci_upper = self._wald_ci_or(confidence)
+            p_value = self._wald_p_value(*self._log_se_or())
         else:
-            ci_lower, ci_upper = self._wald_ci_or(or_est, confidence)
-        
+            raise ValueError(
+                "Odds ratio intervals: use 'wald' (Woolf, default) or 'exact'."
+            )
+
         return OddsRatioResult(
             estimate=or_est,
             ci_lower=ci_lower,
             ci_upper=ci_upper,
             method=method.value,
-            table=self
+            table=self,
+            p_value=p_value,
+            confidence=confidence,
         )
         
     def risk_difference(self, confidence: float = 0.95) -> Dict[str, float]:
@@ -477,82 +488,82 @@ class Table2x2:
         
         #  CONFIDENCE INTERVAL METHODS 
         
-    def _wald_ci_rr(self, rr: float, confidence: float) -> Tuple[float, float]:
-        """Wald confidence interval for risk ratio.
-
-        Uses Haldane-Anscombe continuity correction (+0.5) for zero cells,
-        which avoids ZeroDivisionError when a=0 or b=0 and provides a finite
-        CI estimate consistent with epidemiological practice.
+    def _log_se_rr(self) -> Tuple[float, float]:
         """
-        if rr <= 0:
-            return 0.0, 0.0
-        if np.isinf(rr):
-            # RR = inf (unexposed risk = 0) — CI is (rr, inf) by convention
-            return float('inf'), float('inf')
+        log(RR) and its standard error (Katz), on the counts used for the CI.
 
-        # Apply Haldane-Anscombe +0.5 correction for any zero cell
-        if self.a == 0 or self.b == 0:
-            a  = self.a  + 0.5
-            b  = self.b  + 0.5
-            n1 = self.total_exposed   + 0.5
-            n2 = self.total_unexposed + 0.5
-            # Recompute RR with corrected counts for the CI
-            rr_corr = (a / n1) / (b / n2)
-        else:
-            a, b, n1, n2 = self.a, self.b, self.total_exposed, self.total_unexposed
-            rr_corr = rr
+        A zero in cell a or b makes log(RR) undefined, so 0.5 is added to a,
+        b and both group totals (Haldane-Anscombe correction). Returns
+        (nan, nan) when the table has no cases or an empty exposure group.
+        """
+        if self.total_cases == 0 or self.total_exposed == 0 or self.total_unexposed == 0:
+            return float('nan'), float('nan')
+        a, b = self.a, self.b
+        n1, n0 = self.total_exposed, self.total_unexposed
+        if a == 0 or b == 0:
+            a, b, n1, n0 = a + 0.5, b + 0.5, n1 + 0.5, n0 + 0.5
+        log_rr = np.log((a / n1) / (b / n0))
+        se = np.sqrt(max(1 / a - 1 / n1 + 1 / b - 1 / n0, 0.0))
+        return float(log_rr), float(se)
 
-        # Standard error of log(RR) — Greenland & Robins (1985)
-        var_log_rr = (1/a - 1/n1) + (1/b - 1/n2)
-        se_log_rr  = np.sqrt(max(var_log_rr, 0))
-        z          = self._z_score(confidence)
+    def _log_se_or(self) -> Tuple[float, float]:
+        """
+        log(OR) and its standard error (Woolf), with 0.5 added to every cell
+        when any cell is zero. Returns (nan, nan) when the OR is undefined.
+        """
+        if self.a * self.d == 0 and self.b * self.c == 0:
+            return float('nan'), float('nan')
+        a, b, c, d = self.a, self.b, self.c, self.d
+        if 0 in (a, b, c, d):
+            a, b, c, d = a + 0.5, b + 0.5, c + 0.5, d + 0.5
+        log_or = np.log((a * d) / (b * c))
+        se = np.sqrt(1 / a + 1 / b + 1 / c + 1 / d)
+        return float(log_or), float(se)
 
-        log_ci_lower = np.log(rr_corr) - z * se_log_rr
-        log_ci_upper = np.log(rr_corr) + z * se_log_rr
+    @staticmethod
+    def _wald_p_value(log_est: float, se: float) -> Optional[float]:
+        """Two-sided Wald p-value for H0: log ratio = 0 (independent of the CI level)."""
+        if np.isnan(log_est) or np.isnan(se) or se == 0:
+            return None
+        from scipy import stats
+        return float(2 * stats.norm.sf(abs(log_est) / se))
 
-        return np.exp(log_ci_lower), np.exp(log_ci_upper)
-    
-    def _score_ci_rr(self, confidence: float) -> Tuple[float, float]:
-        """Score confidence interval for risk ratio."""
-        # This is a simplified version - full implementation would be more complex
-        rr_result = self.risk_ratio()
-        return rr_result.ci_lower, rr_result.ci_upper
-    
-    def _delta_ci_rr(self, rr: float, confidence: float) -> Tuple[float, float]:
-        """Delta method confidence interval for risk ratio."""
-        # Similar to Wald but with different variance estimator
-        return self._wald_ci_rr(rr, confidence)
-    
-    def _wald_ci_or(self, or_est: float, confidence: float) -> Tuple[float, float]:
-        """Wald confidence interval for odds ratio."""
-        if or_est <= 0:
-            return 0.0, 0.0
-        
-        # Standard error on log scale (Woolf's method)
-        if 0 in (self.a, self.b, self.c, self.d):
-            # Add 0.5 to all cells for zero-cell correction (Haldane-Anscombe)
-            a = self.a + 0.5
-            b = self.b + 0.5
-            c = self.c + 0.5
-            d = self.d + 0.5
-            or_est = (a * d) / (b * c)
-        else:
-            a, b, c, d = self.a, self.b, self.c, self.d
-        
-        var_log_or = 1/a + 1/b + 1/c + 1/d
-        se_log_or = np.sqrt(var_log_or)
+    def _wald_ci_rr(self, confidence: float) -> Tuple[float, float]:
+        """Katz log interval for the risk ratio (zero cells: see _log_se_rr)."""
+        log_rr, se = self._log_se_rr()
+        if np.isnan(log_rr):
+            return float('nan'), float('nan')
         z = self._z_score(confidence)
-        
-        log_ci_lower = np.log(or_est) - z * se_log_or
-        log_ci_upper = np.log(or_est) + z * se_log_or
-        
-        return np.exp(log_ci_lower), np.exp(log_ci_upper)
-    
+        return float(np.exp(log_rr - z * se)), float(np.exp(log_rr + z * se))
+
+    def _score_ci_rr(self, confidence: float) -> Tuple[float, float]:
+        """Miettinen-Nurminen score interval for the risk ratio (statsmodels)."""
+        if self.total_exposed == 0 or self.total_unexposed == 0 or self.total_cases == 0:
+            return float('nan'), float('nan')
+        from statsmodels.stats.proportion import confint_proportions_2indep
+        lo, hi = confint_proportions_2indep(
+            self.a, self.total_exposed, self.b, self.total_unexposed,
+            method="score", compare="ratio", alpha=1 - confidence,
+        )
+        return float(lo), float(hi)
+
+    def _wald_ci_or(self, confidence: float) -> Tuple[float, float]:
+        """Woolf log interval for the odds ratio (zero cells: see _log_se_or)."""
+        log_or, se = self._log_se_or()
+        if np.isnan(log_or):
+            return float('nan'), float('nan')
+        z = self._z_score(confidence)
+        return float(np.exp(log_or - z * se)), float(np.exp(log_or + z * se))
+
     def _exact_ci_or(self, confidence: float) -> Tuple[float, float]:
-        """Exact (conditional maximum likelihood) CI for odds ratio."""
-        # For now, fall back to Woolf's method with correction
-        # Full exact implementation would require more complex computation
-        return self._wald_ci_or(self.odds_ratio().estimate, confidence)
+        """
+        Exact conditional interval for the odds ratio (inverts the
+        noncentral hypergeometric distribution, as Fisher's exact test does).
+        """
+        from scipy.stats.contingency import odds_ratio as _scipy_odds_ratio
+        res = _scipy_odds_ratio([[self.a, self.b], [self.c, self.d]], kind="conditional")
+        ci = res.confidence_interval(confidence_level=confidence)
+        return float(ci.low), float(ci.high)
     
     def _z_score(self, confidence: float) -> float:
         """Get z-score for given confidence level."""

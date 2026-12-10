@@ -171,8 +171,8 @@ class TestTable2x2RiskRatio:
         t = Table2x2(10, 0, 5, 5)
         r = t.risk_ratio()
         assert r.estimate == float('inf')
-        # CI for infinite RR is (inf, inf) by convention
-        assert r.ci_lower == float('inf')
+        # The CI uses the Haldane-Anscombe correction, so it is finite
+        assert 0 < r.ci_lower < r.ci_upper < float('inf')
 
     def test_99_ci_wider_than_95(self, table_standard):
         r95 = table_standard.risk_ratio(confidence=0.95)

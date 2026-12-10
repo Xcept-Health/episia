@@ -202,7 +202,7 @@ class AssociationResult(EpiResult):
     n_total: Optional[int] = None
     metadata: Dict[str, Any] = field(default_factory=dict)
 
-    _viz_function = "plot_association"
+    _viz_function = "plot_forest"
 
     def __repr__(self) -> str:
         label = self.measure.replace("_", " ").title()
