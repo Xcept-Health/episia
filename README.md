@@ -12,7 +12,7 @@
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
 [![Tests](https://img.shields.io/badge/Tests-1497%20passed-brightgreen?style=flat-square)](#test-coverage)
 [![Coverage](https://img.shields.io/badge/Coverage-84%25-brightgreen?style=flat-square)](#test-coverage)
-[![Validation](https://img.shields.io/badge/Validated%20against-OpenEpi-brightgreen?style=flat-square)](https://github.com/Xcept-Health/episia/blob/main/exemples/episia_vs_openepi.ipynb)
+[![Validation](https://img.shields.io/badge/Validated%20against-OpenEpi-brightgreen?style=flat-square)](https://github.com/Xcept-Health/episia/blob/main/examples/episia_vs_openepi.ipynb)
 [![Documentation](https://img.shields.io/badge/Docs-ReadTheDocs-blue?style=flat-square&logo=readthedocs)](https://episia.readthedocs.io/en/latest/)
 [![Website](https://img.shields.io/badge/Website-xcept--health.github.io%2Fepisia-2997ff?style=flat-square)](https://xcept-health.github.io/episia)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.19429374-blue?style=flat-square)](https://doi.org/10.5281/zenodo.19429374)
@@ -58,7 +58,7 @@ Built on the scientific foundation of [OpenEpi](https://openepi.com), Episia ext
 
 Episia is systematically validated against [OpenEpi](https://openepi.com), the reference in epidemiology. All results from core functions (risk ratio, odds ratio, confidence intervals, χ² tests, etc.) have been compared and agree with OpenEpi on standard datasets.
 
-**[Check out the full validation notebook](https://github.com/Xcept-Health/episia/blob/main/exemples/episia_vs_openepi.ipynb)**
+**[Check out the full validation notebook](https://github.com/Xcept-Health/episia/blob/main/examples/episia_vs_openepi.ipynb)**
 
 This notebook reproduces OpenEpi's calculations step by step and demonstrates concordance.
 
@@ -154,7 +154,7 @@ Episia is organized into six modules. Full documentation with code examples for 
 | `SensitivityAnalysis` | Monte Carlo parameter uncertainty analysis       |
 | `ScenarioRunner`      | Multi-scenario comparison with envelope plots    |
 
-→ [Models documentation](https://episia.readthedocs.io/en/latest/models/index.html) · [Interactive SEIR example](exemples/seir_interactive_with_matplotlib.py)
+→ [Models documentation](https://episia.readthedocs.io/en/latest/models/index.html) · [Interactive SEIR example](examples/seir_interactive_with_matplotlib.py)
 
 ### `episia.stats` – Biostatistics & epidemiological measures
 
@@ -175,7 +175,7 @@ Episia is organized into six modules. Full documentation with code examples for 
 | `logistic_regression(X, y)`                       | `RegressionResult`    | Logistic regression, IRLS                                               |
 | `poisson_regression(X, y)`                        | `RegressionResult`    | Poisson regression with offset support                                  |
 
-All measures are validated against OpenEpi — see the [validation notebook](exemples/episia_vs_openepi.ipynb).
+All measures are validated against OpenEpi — see the [validation notebook](examples/episia_vs_openepi.ipynb).
 
 → [Stats documentation](https://episia.readthedocs.io/en/latest/stats/index.html)
 
@@ -201,7 +201,7 @@ Native client for the DHIS2 API: connect, build period strings, fetch analytics 
 
 Turns any model or stats result into a self-contained HTML/Markdown/JSON report — glassmorphism design, automatic dark/light mode, no external dependencies to view. Supports custom bulletins combining multiple figures, tables, and text sections.
 
-→ [Reporting documentation](https://episia.readthedocs.io/en/latest/modules/api/reporting.html) · [Quick report example](exemples/Quick_report.py)
+→ [Reporting documentation](https://episia.readthedocs.io/en/latest/modules/api/reporting.html) · [Quick report example](examples/Quick_report.py)
 
 ---
 
@@ -340,8 +340,8 @@ pytest tests/ -v
 ## Support
 
 - **Documentation:** [Full docs](https://docs.episia.io)
-- **Examples:** [Examples directory](exemples/)
-- **Validation:** [OpenEpi comparison notebook](exemples/episia_vs_openepi.ipynb)
+- **Examples:** [Examples directory](examples/)
+- **Validation:** [OpenEpi comparison notebook](examples/episia_vs_openepi.ipynb)
 - **Issues:** [GitHub Issues](https://github.com/Xcept-Health/episia/issues)
 - **Discussions:** [GitHub Discussions](https://github.com/Xcept-Health/episia/discussions)
 
@@ -380,7 +380,7 @@ A: Core modules (models, stats) are production-ready (84% coverage). See [API St
 A: Fork, create a feature branch, add tests, and submit a PR. See [Contributing](#contributing) section.
 
 **Q: Is there a GUI?**
-A: Not yet. Episia is a Python library. Consider Jupyter notebooks or Streamlit for dashboards. See [exemples/](exemples/).
+A: Not yet. Episia is a Python library. Consider Jupyter notebooks or Streamlit for dashboards. See [examples/](examples/).
 
 **Q: Does it work offline?**
 A: Yes. Episia has zero runtime network dependencies. DHIS2 integration requires connection only during data fetch.

@@ -36,7 +36,7 @@ then visualize the resulting epidemic curve.
 recovered compartments over time) plus summary metrics such as R0, peak
 infected count, and epidemic duration. See :doc:`models/index` for the SIR,
 SEIR, and SEIRD model classes, and
-`seir_interactive_with_matplotlib.py <https://github.com/Xcept-Health/episia/blob/main/exemples/seir_interactive_with_matplotlib.py>`_
+`seir_interactive_with_matplotlib.py <https://github.com/Xcept-Health/episia/blob/main/examples/seir_interactive_with_matplotlib.py>`_
 for an interactive version with sliders to explore parameters live.
 
 Biostatistics
@@ -44,7 +44,7 @@ Biostatistics
 
 Compute the classical epidemiological measures used to quantify association
 and diagnostic performance, each systematically validated against OpenEpi
-(see the `validation notebook <https://github.com/Xcept-Health/episia/blob/main/exemples/episia_vs_openepi.ipynb>`_).
+(see the `validation notebook <https://github.com/Xcept-Health/episia/blob/main/examples/episia_vs_openepi.ipynb>`_).
 
 .. code-block:: python
 
@@ -134,7 +134,7 @@ Markdown, or JSON) with no external dependencies at read time.
 ``report.save_html`` produces a standalone HTML file (charts embedded, no
 internet connection needed to view it) suitable for sharing with ministries
 of health or field teams. See
-`Quick_report.py <https://github.com/Xcept-Health/episia/blob/main/exemples/Quick_report.py>`_
+`Quick_report.py <https://github.com/Xcept-Health/episia/blob/main/examples/Quick_report.py>`_
 for a script that runs a model, prints a risk ratio, and opens the generated
 report in your browser in one go.
 
@@ -142,6 +142,6 @@ Next Steps
 ----------
 
 - **Full API reference**: :doc:`api_reference` for every public function, class, and module.
-- **Validation against OpenEpi**: `episia_vs_openepi.ipynb <https://github.com/Xcept-Health/episia/blob/main/exemples/episia_vs_openepi.ipynb>`_ compares Episia's statistical output against the reference tool.
-- **Interactive dashboard**: `episia_streamlit.py <https://github.com/Xcept-Health/episia/blob/main/exemples/streamlit/episia_streamlit.py>`_, a Streamlit app covering models, biostatistics, and DHIS2 in a single UI.
-- **More examples**: the `exemples/ directory <https://github.com/Xcept-Health/episia/tree/main/exemples>`_ for additional scripts.
+- **Validation against OpenEpi**: `episia_vs_openepi.ipynb <https://github.com/Xcept-Health/episia/blob/main/examples/episia_vs_openepi.ipynb>`_ compares Episia's statistical output against the reference tool.
+- **Interactive dashboard**: `episia_streamlit.py <https://github.com/Xcept-Health/episia/blob/main/examples/streamlit/episia_streamlit.py>`_, a Streamlit app covering models, biostatistics, and DHIS2 in a single UI.
+- **More examples**: the `examples/ directory <https://github.com/Xcept-Health/episia/tree/main/examples>`_ for additional scripts.
