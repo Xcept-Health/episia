@@ -165,10 +165,15 @@ def _proportion_ci_impl(
     """
     # Accept string method names e.g. method="wilson"
     if isinstance(method, str):
+        key = method.strip().lower().replace("-", "_").replace(" ", "_")
+        key = {"exact": "clopper_pearson"}.get(key, key)
         try:
-            method = CI_Method(method.lower())
+            method = CI_Method(key)
         except ValueError:
-            method = CI_Method.WILSON
+            valid = ", ".join(repr(m.value) for m in CI_Method if m is not CI_Method.DELTA)
+            raise ValueError(
+                f"Unknown method {method!r}. Use one of {valid}, or 'exact'."
+            ) from None
     
     # Input validation
     if denominator <= 0:
@@ -192,8 +197,7 @@ def _proportion_ci_impl(
     elif method == CI_Method.CLOPPER_PEARSON:
         ci_lower, ci_upper = _clopper_pearson_ci(numerator, denominator, confidence, **kwargs)
     else:
-        # Default to Wilson
-        ci_lower, ci_upper = _wilson_ci(numerator, denominator, confidence, **kwargs)
+        raise ValueError(f"Method {method.value!r} is not available for proportions.")
     
     return ProportionResult(
         proportion=p,
@@ -552,11 +556,12 @@ def _clopper_pearson_ci(
     x = numerator
     n = denominator
     
+    alpha = 1 - confidence
     if x == 0:
         ci_lower = 0.0
-        ci_upper = 1 - (confidence/2)**(1/n)
+        ci_upper = 1 - (alpha / 2) ** (1 / n)
     elif x == n:
-        ci_lower = (confidence/2)**(1/n)
+        ci_lower = (alpha / 2) ** (1 / n)
         ci_upper = 1.0
     else:
         ci_lower = stats.beta.ppf((1-confidence)/2, x, n-x+1)
