@@ -136,8 +136,8 @@ def _sample_size_rr_impl(
     Example:
         >>> # How many participants to detect RR=2.0 with baseline risk=0.1?
         >>> result = sample_size_risk_ratio(risk_unexposed=0.1, risk_ratio=2.0)
-        >>> print(result.n_per_group)
-        199  # per group
+        >>> print(int(result.n_per_group))
+        199
     """
     # Input validation
     if not 0 < risk_unexposed < 1:
@@ -265,8 +265,8 @@ def sample_size_odds_ratio(
     Example:
         >>> # Case-control study: OR=2.0, 30% exposure in controls
         >>> result = sample_size_odds_ratio(0.3, 2.0)
-        >>> print(result.n_cases)
-        146  # cases needed
+        >>> print(int(result.n_cases))  # Fleiss formula, no continuity correction
+        141
     """
     # Input validation
     if not 0 < proportion_exposed_controls < 1:
@@ -340,8 +340,8 @@ def sample_size_sensitivity_specificity(
     Example:
         >>> # Validate test with sens=0.9, spec=0.85, CI width ±0.05
         >>> result = sample_size_sensitivity_specificity(0.9, 0.85, 0.05, prevalence=0.1)
-        >>> print(result.n_total)
-        246  # total subjects needed
+        >>> print(int(result.n_total))  # Buderer (1996): limited by sensitivity
+        1383
     """
     # Input validation
     if not 0 < expected_sens < 1:

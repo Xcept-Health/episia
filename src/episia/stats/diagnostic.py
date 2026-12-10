@@ -155,7 +155,7 @@ def diagnostic_test_2x2(
         
     Example:
         >>> result = diagnostic_test_2x2(80, 20, 10, 90)
-        >>> print(result.sensitivity)
+        >>> print(round(result.sensitivity, 4))
         0.8889
     """
     # Input validation

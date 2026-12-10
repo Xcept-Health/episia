@@ -285,8 +285,8 @@ class Table2x2:
         Example:
             >>> table = Table2x2(10, 20, 30, 40)
             >>> result = table.risk_ratio()
-            >>> print(result.estimate)
-            0.6667
+            >>> print(round(result.estimate, 4))
+            0.75
         """
         
         # Calculate point estimate
@@ -330,7 +330,7 @@ class Table2x2:
         Example:
             >>> table = Table2x2(10, 20, 30, 40)
             >>> result = table.odds_ratio()
-            >>> print(result.estimate)
+            >>> print(round(result.estimate, 4))
             0.6667
         """
         
@@ -643,7 +643,8 @@ def risk_ratio(a: int, b: int, c: int, d: int, **kwargs) -> RiskRatioResult:
         
     Example:
         >>> result = risk_ratio(10, 20, 30, 40)
-        >>> print(result.estimate)
+        >>> print(round(result.estimate, 4))
+        0.75
     """
     table = Table2x2(a, b, c, d)
     return table.risk_ratio(**kwargs)

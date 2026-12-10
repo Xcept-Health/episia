@@ -227,7 +227,8 @@ def mean_ci(
     Example:
         >>> data = np.array([1.2, 1.5, 1.8, 2.1, 1.9])
         >>> result = mean_ci(data)
-        >>> print(result.mean)
+        >>> print(round(float(result.mean), 2))
+        1.7
     """
     # Convert to numpy array if needed
     if not isinstance(data, np.ndarray):

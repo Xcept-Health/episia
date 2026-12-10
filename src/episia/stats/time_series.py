@@ -115,7 +115,7 @@ def calculate_incidence(
         
     Example:
         >>> calculate_incidence([10, 20, 30], 1000)
-        array([0.01, 0.02, 0.03])  # per time unit
+        array([0.01, 0.02, 0.03])
     """
     cases = np.asarray(cases, dtype=float)
     population = np.asarray(population, dtype=float)
