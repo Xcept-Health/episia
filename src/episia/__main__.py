@@ -247,7 +247,7 @@ def _print_doc(color: bool):
                 if len(parts) == 2:
                     left = parts[0]
                     right = "→" + parts[1]
-                    print(f"    {_rgb(r,g,b, left)}{_dim(right)}")
+                    print(f"    {_rgb(r, g, b, left)}{_dim(right)}")
                 else:
                     print(f"    {_rgb(r, g, b, fn)}")
             else:

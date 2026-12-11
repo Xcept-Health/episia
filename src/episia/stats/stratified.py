@@ -225,7 +225,7 @@ def mantel_haenszel_or(
     if len(stratum_or) > 1:
         cochran_q = _cochran_q_test(stratum_or, stratum_weights)
         df = len(stratum_or) - 1
-        q_p_value = 1 - stats.chi2.cdf(cochran_q, df) if df > 0 else 1.0
+        q_p_value = stats.chi2.sf(cochran_q, df) if df > 0 else 1.0
 
         # I² statistic
         if cochran_q > df:

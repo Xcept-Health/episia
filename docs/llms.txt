@@ -335,4 +335,4 @@ python -m episia
 Fildouindé Ariel Shadrac Ouedraogo
 ORCID: 0009-0003-3419-5985
 Organization: Xcept-Health, Ouagadougou, Burkina Faso
-Affiliation: MD Candidate, Université Joseph Ki-Zerbo
+Affiliation: Independent Researcher, Burkina Faso; Xcept-Health, Ouagadougou, Burkina Faso

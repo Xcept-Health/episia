@@ -326,7 +326,7 @@ Ouedraogo, Fildouindé Ariel Shadrac. "Episia: Open-source epidemiology and bios
 **Author:** Fildouindé Ariel Shadrac Ouedraogo
 **ORCID:** [0009-0003-3419-5985](https://orcid.org/0009-0003-3419-5985)
 **Organization:** [Xcept-Health](https://xcept-health.com), Ouagadougou, Burkina Faso
-**Affiliation:** MD Candidate, Université Joseph Ki-Zerbo, Department of Medicine
+**Affiliation:** Independent Researcher, Burkina Faso; Xcept-Health, Ouagadougou, Burkina Faso
 **GitHub:** [@arielshadrac](https://github.com/arielshadrac)
 
 **Validation:** Reference tests against statsmodels, SciPy and R ([notebook](examples/validation.ipynb))
@@ -382,7 +382,7 @@ pytest tests/ -v
 
 ## License
 
-MIT Licensesee [LICENSE](LICENSE) for details.
+MIT Licensesee [LICENSE](LICENSE.txt) for details.
 
 Copyright © 2026 Xcept-Health
 

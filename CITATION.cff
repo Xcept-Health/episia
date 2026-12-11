@@ -3,7 +3,7 @@ message: "If you use this software, please cite it as below."
 authors:
   - family-names: "Ouedraogo"
     given-names: "Fildouindé Ariel Shadrac"
-    affiliation: "Xcept-Health"
+    affiliation: "Independent Researcher, Burkina Faso; Xcept-Health, Ouagadougou, Burkina Faso"
     orcid: "https://orcid.org/0009-0003-3419-5985"
 title: "Episia: Open-source epidemiology and biostatistics for Python"
 version: 0.1.4

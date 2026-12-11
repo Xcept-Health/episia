@@ -18,7 +18,7 @@ authors:
 affiliations:
   - name: Independent Researcher, Burkina Faso
     index: 1
-  - name: xcept-health, Burkina Faso
+  - name: Xcept-Health, Ouagadougou, Burkina Faso
     index: 2
 
 date: 2026-03-19
