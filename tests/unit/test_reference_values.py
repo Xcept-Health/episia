@@ -466,3 +466,39 @@ def test_set_theme_reaches_episia_figures():
     finally:
         epi.set_theme("scientific")
     assert dark != light
+
+
+# --------------------------------------------------------------------------- #
+#  Points from Xcept-Health/episia#23
+# --------------------------------------------------------------------------- #
+
+from scipy import stats as _scipy_stats  # noqa: E402
+
+from episia.stats.time_series import reproductive_number  # noqa: E402
+
+
+def test_star_import_works():
+    namespace = {}
+    exec("from episia import *", namespace)
+    assert "SIRModel" in namespace and "plot_incidence" in namespace
+
+
+def test_p_values_keep_precision_for_large_tables():
+    # 1 - cdf rounds to 0.0; the survival function keeps the tiny p-value
+    chi = Table2x2(900, 100, 100, 900).chi_square(correction=False)
+    assert 0 < chi["p_value"] < 1e-100
+    assert chi["p_value"] == pytest.approx(_scipy_stats.chi2.sf(chi["chi2"], 1), rel=1e-10)
+
+
+@pytest.mark.parametrize("true_r", [0.8, 1.5, 2.0])
+def test_cori_estimator_recovers_r_on_a_renewal_process(true_r):
+    n, mean, sd = 120, 5.0, 2.5
+    shape, scale = (mean / sd) ** 2, sd**2 / mean
+    w = np.diff(_scipy_stats.gamma.cdf(np.arange(n + 1), a=shape, scale=scale))
+    w /= w.sum()
+    incidence = np.zeros(n)
+    incidence[0] = 1000.0
+    for t in range(1, n):
+        incidence[t] = true_r * sum(incidence[t - s] * w[s - 1] for s in range(1, t + 1))
+    rt = reproductive_number(incidence, serial_interval=mean, serial_interval_sd=sd)
+    assert rt[60] == pytest.approx(true_r, rel=0.02)

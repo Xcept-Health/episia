@@ -7,11 +7,12 @@ but exported for advanced users who want to build custom plots.
 
 from __future__ import annotations
 
-from typing import List, Optional, Tuple, Union
+from typing import List, Optional, Tuple
 
 import numpy as np
 
 # Colour utilities
+
 
 def hex_to_rgb(hex_color: str) -> Tuple[int, int, int]:
     """Convert '#rrggbb' to (r, g, b) tuple."""
@@ -29,7 +30,9 @@ def adjust_alpha(hex_color: str, alpha: float) -> str:
     """Return rgba string with given alpha  convenience wrapper."""
     return hex_to_rgba_str(hex_color, alpha)
 
+
 # Scale / axis helpers
+
 
 def nice_log_ticks(vmin: float, vmax: float) -> List[float]:
     """
@@ -48,10 +51,10 @@ def nice_log_ticks(vmin: float, vmax: float) -> List[float]:
     hi = int(np.ceil(np.log10(vmax)))
     ticks = []
     for exp in range(lo, hi + 1):
-        ticks.append(10 ** exp)
+        ticks.append(10**exp)
         if exp < hi:
-            ticks.append(2 * 10 ** exp)
-            ticks.append(5 * 10 ** exp)
+            ticks.append(2 * 10**exp)
+            ticks.append(5 * 10**exp)
     return sorted(set(t for t in ticks if vmin <= t <= vmax))
 
 
@@ -68,10 +71,12 @@ def symlog_range(values: np.ndarray, margin: float = 0.05) -> Tuple[float, float
     """
     vmin, vmax = float(np.nanmin(values)), float(np.nanmax(values))
     span = vmax - vmin
-    pad  = span * margin if span > 0 else abs(vmin) * margin or 0.1
+    pad = span * margin if span > 0 else abs(vmin) * margin or 0.1
     return vmin - pad, vmax + pad
 
+
 # Confidence interval band helper
+
 
 def ci_band_xy(
     x: np.ndarray,
@@ -93,7 +98,9 @@ def ci_band_xy(
     y_poly = list(upper) + list(lower[::-1])
     return x_poly, y_poly
 
+
 # Annotation helpers
+
 
 def p_value_label(p: Optional[float]) -> str:
     """
@@ -134,10 +141,13 @@ def significance_stars(p: Optional[float]) -> str:
         return "*"
     return "ns"
 
+
 # Figure sizing
 
-def auto_height(n_rows: int, row_px: int = 36, min_px: int = 300,
-                max_px: int = 900) -> int:
+
+def auto_height(
+    n_rows: int, row_px: int = 36, min_px: int = 300, max_px: int = 900
+) -> int:
     """
     Calculate a sensible figure height for n_rows of data.
 
@@ -156,6 +166,7 @@ def auto_height(n_rows: int, row_px: int = 36, min_px: int = 300,
 def px_to_inches(px: int, dpi: int = 100) -> float:
     """Convert pixels to inches for Matplotlib figure sizing."""
     return px / dpi
+
 
 # Exports
 

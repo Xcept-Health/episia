@@ -42,13 +42,18 @@ from .plotters import (
     MatplotlibPlotter,
 )
 
+
 # Model trajectories (SIR / SEIR / SEIRD)
 def plot_model(result, backend="plotly", **kwargs):
     """Plot compartmental model trajectories from a ModelResult."""
     plotter = get_plotter(backend)
     from .plotters import PlotConfig
-    config = kwargs.pop("config", None) or PlotConfig(**kwargs) if kwargs else PlotConfig()
+
+    config = (
+        kwargs.pop("config", None) or PlotConfig(**kwargs) if kwargs else PlotConfig()
+    )
     return plotter.plot_model(result, config=config)
+
 
 # Curve / time-series plots
 from .curves import (
@@ -87,22 +92,39 @@ from .utils import (
 
 __all__ = [
     # Themes
-    "set_theme", "get_theme", "get_available_themes",
-    "get_palette", "register_theme",
+    "set_theme",
+    "get_theme",
+    "get_available_themes",
+    "get_palette",
+    "register_theme",
     # Plotters
-    "get_plotter", "PlotConfig", "AnimationConfig",
-    "AnimationType", "OutputFormat",
-    "PlotlyPlotter", "MatplotlibPlotter",
+    "get_plotter",
+    "PlotConfig",
+    "AnimationConfig",
+    "AnimationType",
+    "OutputFormat",
+    "PlotlyPlotter",
+    "MatplotlibPlotter",
     # Models
     "plot_model",
     # Curves
-    "plot_epicurve", "plot_trend", "plot_incidence", "plot_doubling",
+    "plot_epicurve",
+    "plot_trend",
+    "plot_incidence",
+    "plot_doubling",
     # ROC
-    "plot_roc", "plot_roc_compare", "plot_precision_recall",
+    "plot_roc",
+    "plot_roc_compare",
+    "plot_precision_recall",
     # Forest
-    "plot_forest", "plot_meta_forest",
+    "plot_forest",
+    "plot_meta_forest",
     # Contingency
-    "plot_contingency", "plot_measures",
+    "plot_contingency",
+    "plot_measures",
     # Utils
-    "p_value_label", "significance_stars", "auto_height", "hex_to_rgba_str",
+    "p_value_label",
+    "significance_stars",
+    "auto_height",
+    "hex_to_rgba_str",
 ]

@@ -9,7 +9,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue?style=flat-square&logo=python)](https://python.org)
 [![PyPI version](https://img.shields.io/pypi/v/episia?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/episia/)
 [![PyPI Downloads](https://static.pepy.tech/badge/episia?style=flat-square)](https://pepy.tech/projects/episia)
-[![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE.txt)
 [![Tests](https://github.com/Xcept-Health/episia/actions/workflows/tests.yml/badge.svg)](https://github.com/Xcept-Health/episia/actions/workflows/tests.yml)
 [![Reference tests](https://img.shields.io/badge/Checked%20against-statsmodels%20%C2%B7%20SciPy%20%C2%B7%20R-brightgreen?style=flat-square)](https://github.com/Xcept-Health/episia/blob/main/examples/validation.ipynb)
 [![Documentation](https://img.shields.io/badge/Docs-ReadTheDocs-blue?style=flat-square&logo=readthedocs)](https://episia.readthedocs.io/en/latest/)
@@ -129,9 +129,11 @@ print(result)
 result.plot().show()  # Opens interactive Plotly figure in browser
 
 # Biostatistics
+# 2x2 layout: a = exposed cases, b = unexposed cases,
+#             c = exposed non-cases, d = unexposed non-cases
 rr = epi.risk_ratio(a=40, b=10, c=20, d=30)
 print(rr)
-# Risk Ratio: 2.667 (1.514-4.696)
+# Risk Ratio: 2.667 (1.514-4.696) *
 
 # Automated report
 import webbrowser, os

@@ -31,27 +31,27 @@ WHO/AFRO data elements
 """
 
 ENDPOINTS = {
-    "analytics":     "/api/analytics",
-    "data_values":   "/api/dataValueSets",
-    "org_units":     "/api/organisationUnits",
+    "analytics": "/api/analytics",
+    "data_values": "/api/dataValueSets",
+    "org_units": "/api/organisationUnits",
     "data_elements": "/api/dataElements",
-    "datasets":      "/api/dataSets",
-    "periods":       "/api/periods",
-    "me":            "/api/me",
+    "datasets": "/api/dataSets",
+    "periods": "/api/periods",
+    "me": "/api/me",
 }
 
 ANALYTICS_FIELDS = {
-    "period":   "pe",
+    "period": "pe",
     "org_unit": "ou",
-    "data":     "dx",
-    "value":    "value",
+    "data": "dx",
+    "value": "value",
 }
 
 PERIOD_TYPES = {
-    "weekly":    "W",
-    "monthly":   "M",
+    "weekly": "W",
+    "monthly": "M",
     "quarterly": "Q",
-    "yearly":    "Y",
+    "yearly": "Y",
 }
 
 # NOTE: these UIDs come from the DHIS2 demo database (play.dhis2.org), where
@@ -60,8 +60,8 @@ PERIOD_TYPES = {
 # yours in the Maintenance app or at /api/dataElements before using them.
 WHO_AFRO_ELEMENTS = {
     "malaria_confirmed": "fbfJHSPpUQD",
-    "malaria_deaths":    "cYeuwXTCPkU",
-    "meningitis_cases":  "hfdmMSPBgLG",
-    "cholera_cases":     "bqK6eSIwo3h",
-    "measles_cases":     "Jtf34kNZhzP",
+    "malaria_deaths": "cYeuwXTCPkU",
+    "meningitis_cases": "hfdmMSPBgLG",
+    "cholera_cases": "bqK6eSIwo3h",
+    "measles_cases": "Jtf34kNZhzP",
 }

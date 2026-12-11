@@ -4,7 +4,10 @@ data/__init__.py - Episia data management layer.
 
 from .dataset import Dataset
 from .io import (
-    read_csv, read_excel, from_pandas, from_dict,
+    read_csv,
+    read_excel,
+    from_pandas,
+    from_dict,
 )
 from .surveillance import (
     SurveillanceDataset,
@@ -18,8 +21,15 @@ from .surveillance import (
 
 __all__ = [
     "Dataset",
-    "read_csv", "read_excel", "from_pandas", "from_dict",
-    "SurveillanceDataset", "AlertEngine", "Alert",
-    "from_dhis2_csv", "compute_attack_rate",
-    "endemic_channel", "aggregate_by",
+    "read_csv",
+    "read_excel",
+    "from_pandas",
+    "from_dict",
+    "SurveillanceDataset",
+    "AlertEngine",
+    "Alert",
+    "from_dhis2_csv",
+    "compute_attack_rate",
+    "endemic_channel",
+    "aggregate_by",
 ]

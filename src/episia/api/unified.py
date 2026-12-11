@@ -77,8 +77,7 @@ class EpisiaAPI:
     # ------------------------------------------------------------------ #
 
     @staticmethod
-    def risk_ratio(a: int, b: int, c: int, d: int,
-                   **kwargs: Any) -> "RiskRatioResult":
+    def risk_ratio(a: int, b: int, c: int, d: int, **kwargs: Any) -> "RiskRatioResult":
         """
         Risk ratio (relative risk) from a 2x2 table, with confidence interval.
 
@@ -101,11 +100,11 @@ class EpisiaAPI:
             2.667
         """
         from ..stats.contingency import risk_ratio
+
         return risk_ratio(a, b, c, d, **kwargs)
 
     @staticmethod
-    def odds_ratio(a: int, b: int, c: int, d: int,
-                   **kwargs: Any) -> "OddsRatioResult":
+    def odds_ratio(a: int, b: int, c: int, d: int, **kwargs: Any) -> "OddsRatioResult":
         """
         Odds ratio from a 2x2 table, with confidence interval.
 
@@ -128,17 +127,20 @@ class EpisiaAPI:
             6.0
         """
         from ..stats.contingency import odds_ratio
+
         return odds_ratio(a, b, c, d, **kwargs)
 
     @staticmethod
-    def proportion_ci(numerator: Optional[int] = None,
-                      denominator: Optional[int] = None,
-                      method: Any = "wilson",
-                      confidence: float = 0.95,
-                      *,
-                      k: Optional[int] = None,
-                      n: Optional[int] = None,
-                      **kwargs: Any) -> "ProportionResult":
+    def proportion_ci(
+        numerator: Optional[int] = None,
+        denominator: Optional[int] = None,
+        method: Any = "wilson",
+        confidence: float = 0.95,
+        *,
+        k: Optional[int] = None,
+        n: Optional[int] = None,
+        **kwargs: Any,
+    ) -> "ProportionResult":
         """
         Proportion k / n with confidence interval.
 
@@ -162,12 +164,15 @@ class EpisiaAPI:
             0.225
         """
         from ..stats.descriptive import proportion_ci
-        return proportion_ci(numerator, denominator, method, confidence,
-                             k=k, n=n, **kwargs)
+
+        return proportion_ci(
+            numerator, denominator, method, confidence, k=k, n=n, **kwargs
+        )
 
     @staticmethod
-    def prevalence(cases: int, population: int, confidence: float = 0.95,
-                   method: Any = "wilson") -> "ProportionResult":
+    def prevalence(
+        cases: int, population: int, confidence: float = 0.95, method: Any = "wilson"
+    ) -> "ProportionResult":
         """
         Point prevalence (cases / population) with confidence interval.
 
@@ -186,12 +191,16 @@ class EpisiaAPI:
             0.05
         """
         from ..stats.descriptive import prevalence
+
         return prevalence(cases, population, confidence, method)
 
     @staticmethod
-    def cumulative_incidence(cases: int, population_at_risk: int,
-                             confidence: float = 0.95,
-                             method: Any = "wilson") -> "ProportionResult":
+    def cumulative_incidence(
+        cases: int,
+        population_at_risk: int,
+        confidence: float = 0.95,
+        method: Any = "wilson",
+    ) -> "ProportionResult":
         """
         Cumulative incidence (attack rate, risk) with confidence interval.
 
@@ -210,13 +219,13 @@ class EpisiaAPI:
             0.05
         """
         from ..stats.descriptive import cumulative_incidence
-        return cumulative_incidence(cases, population_at_risk, confidence,
-                                    method)
+
+        return cumulative_incidence(cases, population_at_risk, confidence, method)
 
     @staticmethod
-    def incidence_rate(cases: int, person_time: float,
-                       confidence: float = 0.95,
-                       multiplier: int = 1) -> "IncidenceRateResult":
+    def incidence_rate(
+        cases: int, person_time: float, confidence: float = 0.95, multiplier: int = 1
+    ) -> "IncidenceRateResult":
         """
         Person-time incidence rate with confidence interval.
 
@@ -231,12 +240,16 @@ class EpisiaAPI:
             IncidenceRateResult.
         """
         from ..stats.descriptive import incidence_rate
+
         return incidence_rate(cases, person_time, confidence, multiplier)
 
     @staticmethod
-    def mean_ci(data: Sequence[float], confidence: float = 0.95,
-                method: str = "t_distribution",
-                population_std: Optional[float] = None) -> "MeanResult":
+    def mean_ci(
+        data: Sequence[float],
+        confidence: float = 0.95,
+        method: str = "t_distribution",
+        population_std: Optional[float] = None,
+    ) -> "MeanResult":
         """
         Mean with confidence interval.
 
@@ -256,12 +269,15 @@ class EpisiaAPI:
         """
         import numpy as np
         from ..stats.descriptive import mean_ci
-        return mean_ci(np.asarray(data, dtype=float), confidence, method,
-                       population_std)
+
+        return mean_ci(
+            np.asarray(data, dtype=float), confidence, method, population_std
+        )
 
     @staticmethod
-    def sample_size(design: str, parameters: Dict[str, Any],
-                    **kwargs: Any) -> "SampleSizeResult":
+    def sample_size(
+        design: str, parameters: Dict[str, Any], **kwargs: Any
+    ) -> "SampleSizeResult":
         """
         Sample size for a given study design.
 
@@ -283,11 +299,13 @@ class EpisiaAPI:
             199
         """
         from ..stats.samplesize import calculate_sample_size
+
         return calculate_sample_size(design, parameters, **kwargs)
 
     @staticmethod
-    def diagnostic(tp: int, fp: int, fn: int, tn: int,
-                   prevalence: Optional[float] = None) -> "DiagnosticResult":
+    def diagnostic(
+        tp: int, fp: int, fn: int, tn: int, prevalence: Optional[float] = None
+    ) -> "DiagnosticResult":
         """
         Diagnostic test accuracy from a 2x2 table.
 
@@ -309,6 +327,7 @@ class EpisiaAPI:
             0.8
         """
         from ..stats.diagnostic import diagnostic_test_2x2
+
         return diagnostic_test_2x2(tp, fp, fn, tn, prevalence)
 
     #: Alias of :meth:`diagnostic`, same name as ``episia.diagnostic_test_2x2``.
@@ -319,8 +338,9 @@ class EpisiaAPI:
     # ------------------------------------------------------------------ #
 
     @staticmethod
-    def sir(N: int, I0: float, beta: float, gamma: float,
-            t_end: float = 365, **kwargs: Any) -> "SIRModel":
+    def sir(
+        N: int, I0: float, beta: float, gamma: float, t_end: float = 365, **kwargs: Any
+    ) -> "SIRModel":
         """
         Build an SIR model.
 
@@ -337,14 +357,23 @@ class EpisiaAPI:
         """
         from ..models.parameters import SIRParameters
         from ..models.sir import SIRModel
-        p = SIRParameters(N=N, I0=I0, beta=beta, gamma=gamma,
-                          t_span=(0, t_end), **kwargs)
+
+        p = SIRParameters(
+            N=N, I0=I0, beta=beta, gamma=gamma, t_span=(0, t_end), **kwargs
+        )
         return SIRModel(p)
 
     @staticmethod
-    def seir(N: int, I0: float, E0: float, beta: float,
-             sigma: float, gamma: float, t_end: float = 365,
-             **kwargs: Any) -> "SEIRModel":
+    def seir(
+        N: int,
+        I0: float,
+        E0: float,
+        beta: float,
+        sigma: float,
+        gamma: float,
+        t_end: float = 365,
+        **kwargs: Any,
+    ) -> "SEIRModel":
         """
         Build an SEIR model.
 
@@ -363,15 +392,31 @@ class EpisiaAPI:
         """
         from ..models.parameters import SEIRParameters
         from ..models.seir import SEIRModel
-        p = SEIRParameters(N=N, I0=I0, E0=E0, beta=beta,
-                           sigma=sigma, gamma=gamma,
-                           t_span=(0, t_end), **kwargs)
+
+        p = SEIRParameters(
+            N=N,
+            I0=I0,
+            E0=E0,
+            beta=beta,
+            sigma=sigma,
+            gamma=gamma,
+            t_span=(0, t_end),
+            **kwargs,
+        )
         return SEIRModel(p)
 
     @staticmethod
-    def seird(N: int, I0: float, E0: float, beta: float, sigma: float,
-              gamma: float, mu: float, t_end: float = 365,
-              **kwargs: Any) -> "SEIRDModel":
+    def seird(
+        N: int,
+        I0: float,
+        E0: float,
+        beta: float,
+        sigma: float,
+        gamma: float,
+        mu: float,
+        t_end: float = 365,
+        **kwargs: Any,
+    ) -> "SEIRDModel":
         """
         Build an SEIRD model (SEIR with disease deaths).
 
@@ -391,9 +436,18 @@ class EpisiaAPI:
         """
         from ..models.parameters import SEIRDParameters
         from ..models.seird import SEIRDModel
-        p = SEIRDParameters(N=N, I0=I0, E0=E0, beta=beta, sigma=sigma,
-                            gamma=gamma, mu=mu,
-                            t_span=(0, t_end), **kwargs)
+
+        p = SEIRDParameters(
+            N=N,
+            I0=I0,
+            E0=E0,
+            beta=beta,
+            sigma=sigma,
+            gamma=gamma,
+            mu=mu,
+            t_span=(0, t_end),
+            **kwargs,
+        )
         return SEIRDModel(p)
 
     # ------------------------------------------------------------------ #
@@ -417,16 +471,20 @@ class EpisiaAPI:
             Dataset.
         """
         from ..data.io import read_csv
+
         return read_csv(path, **kwargs)
 
     @staticmethod
-    def surveillance_from_csv(path: Union[str, Path], date_col: str = "date",
-                              cases_col: str = "cases",
-                              deaths_col: Optional[str] = None,
-                              district_col: Optional[str] = None,
-                              disease_col: Optional[str] = None,
-                              population_col: Optional[str] = None,
-                              **read_kwargs: Any) -> "SurveillanceDataset":
+    def surveillance_from_csv(
+        path: Union[str, Path],
+        date_col: str = "date",
+        cases_col: str = "cases",
+        deaths_col: Optional[str] = None,
+        district_col: Optional[str] = None,
+        disease_col: Optional[str] = None,
+        population_col: Optional[str] = None,
+        **read_kwargs: Any,
+    ) -> "SurveillanceDataset":
         """
         Load surveillance data (line list or aggregated counts) from a CSV.
 
@@ -444,10 +502,15 @@ class EpisiaAPI:
             SurveillanceDataset.
         """
         from ..data.surveillance import SurveillanceDataset
+
         return SurveillanceDataset.from_csv(
-            path, date_col=date_col, cases_col=cases_col,
-            deaths_col=deaths_col, district_col=district_col,
-            disease_col=disease_col, population_col=population_col,
+            path,
+            date_col=date_col,
+            cases_col=cases_col,
+            deaths_col=deaths_col,
+            district_col=district_col,
+            disease_col=disease_col,
+            population_col=population_col,
             **read_kwargs,
         )
 
@@ -470,6 +533,7 @@ class EpisiaAPI:
         """
         from .reporting import report_from_model, report_from_result
         from .results import ModelResult
+
         if isinstance(result, ModelResult):
             return report_from_model(result, title=title, **kwargs)
         return report_from_result(result, title=title, **kwargs)
@@ -482,12 +546,14 @@ class EpisiaAPI:
     def set_theme(theme: str) -> None:
         """Set the default plot theme (see :meth:`get_available_themes`)."""
         from ..viz.themes.registry import set_theme
+
         set_theme(theme)
 
     @staticmethod
     def get_available_themes():
         """List the names of the available plot themes."""
         from ..viz.themes.registry import get_available_themes
+
         return get_available_themes()
 
     @staticmethod
@@ -506,6 +572,7 @@ class EpisiaAPI:
             A Plotly or Matplotlib figure, depending on ``backend``.
         """
         from ..viz.curves import plot_epicurve
+
         return plot_epicurve(result, **kwargs)
 
     @staticmethod
@@ -522,6 +589,7 @@ class EpisiaAPI:
             A Plotly or Matplotlib figure, depending on ``backend``.
         """
         from ..viz.roc import plot_roc
+
         return plot_roc(result, **kwargs)
 
     @staticmethod
@@ -538,10 +606,12 @@ class EpisiaAPI:
             A Plotly or Matplotlib figure, depending on ``backend``.
         """
         from ..viz.forest import plot_forest
+
         return plot_forest(result, **kwargs)
 
     def __repr__(self) -> str:
         from .. import __version__
+
         return (
             f"Episia API  v{__version__}\n"
             "  epi.sir() / epi.seir() / epi.seird()\n"

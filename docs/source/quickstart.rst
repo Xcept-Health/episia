@@ -50,7 +50,8 @@ and diagnostic performance, each systematically validated against OpenEpi
 
     from episia import epi
 
-    # Calculate risk ratio
+    # Calculate risk ratio. 2x2 layout: a = exposed cases, b = unexposed cases,
+    # c = exposed non-cases, d = unexposed non-cases (exposure in columns)
     rr = epi.risk_ratio(a=40, b=10, c=20, d=30)
     print(rr)
     # Output: Risk Ratio: 2.667 (1.514-4.696) *

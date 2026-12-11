@@ -70,20 +70,20 @@ class SEIRDModel(CompartmentalModel):
 
     def _derivatives(self, t: float, y: np.ndarray) -> np.ndarray:
         S, E, I, R, D = y
-        N             = float(self.parameters.N)
-        beta          = self.parameters.beta
-        sigma         = self.parameters.sigma
-        gamma         = self.parameters.gamma
-        mu            = self.parameters.mu
+        N = float(self.parameters.N)
+        beta = self.parameters.beta
+        sigma = self.parameters.sigma
+        gamma = self.parameters.gamma
+        mu = self.parameters.mu
 
-        new_exposed  = beta * S * I / N
+        new_exposed = beta * S * I / N
         new_infected = sigma * E
 
         dS = -new_exposed
-        dE =  new_exposed   - new_infected
-        dI =  new_infected  - (gamma + mu) * I
-        dR =  gamma * I
-        dD =  mu    * I
+        dE = new_exposed - new_infected
+        dI = new_infected - (gamma + mu) * I
+        dR = gamma * I
+        dD = mu * I
 
         return np.array([dS, dE, dI, dR, dD])
 
@@ -95,33 +95,34 @@ class SEIRDModel(CompartmentalModel):
         S, E, I, R, D = solution
         p = self.parameters
 
-        peak_idx      = int(np.argmax(I))
+        peak_idx = int(np.argmax(I))
         peak_infected = float(I[peak_idx])
-        peak_time     = float(t[peak_idx])
-        final_size    = self._ever_infected_fraction(S)   # deaths included
-        total_deaths  = float(D[-1])
-        attack_rate   = final_size
+        peak_time = float(t[peak_idx])
+        final_size = self._ever_infected_fraction(S)  # deaths included
+        total_deaths = float(D[-1])
+        attack_rate = final_size
 
         from .solver import estimate_herd_immunity
+
         hit = estimate_herd_immunity(p.r0)
 
         # Daily deaths (finite difference)
         daily_deaths = np.diff(D)
-        peak_death_idx  = int(np.argmax(daily_deaths))
+        peak_death_idx = int(np.argmax(daily_deaths))
         peak_death_time = float(t[peak_death_idx + 1])
 
         return {
-            "r0":                       p.r0,
-            "cfr":                      p.cfr,
-            "peak_infected":            peak_infected,
-            "peak_time":                peak_time,
-            "final_size":               final_size,
-            "total_deaths":             total_deaths,
-            "attack_rate":              attack_rate,
-            "peak_death_time":          peak_death_time,
-            "herd_immunity_threshold":  hit,
-            "t_incubation":             p.t_incubation,
-            "t_infectious":             p.t_infectious,
+            "r0": p.r0,
+            "cfr": p.cfr,
+            "peak_infected": peak_infected,
+            "peak_time": peak_time,
+            "final_size": final_size,
+            "total_deaths": total_deaths,
+            "attack_rate": attack_rate,
+            "peak_death_time": peak_death_time,
+            "herd_immunity_threshold": hit,
+            "t_incubation": p.t_incubation,
+            "t_infectious": p.t_infectious,
         }
 
     def summary(self) -> Dict[str, Any]:
@@ -129,11 +130,13 @@ class SEIRDModel(CompartmentalModel):
         base = super().summary()
         if self._result is not None:
             metrics = self._result.metadata.get("metrics", {})
-            base.update({
-                "cfr":          self.parameters.cfr,
-                "total_deaths": metrics.get("total_deaths"),
-                "attack_rate":  metrics.get("attack_rate"),
-            })
+            base.update(
+                {
+                    "cfr": self.parameters.cfr,
+                    "total_deaths": metrics.get("total_deaths"),
+                    "attack_rate": metrics.get("attack_rate"),
+                }
+            )
         return base
 
 

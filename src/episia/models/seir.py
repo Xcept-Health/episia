@@ -66,18 +66,18 @@ class SEIRModel(CompartmentalModel):
 
     def _derivatives(self, t: float, y: np.ndarray) -> np.ndarray:
         S, E, I, R = y
-        N          = float(self.parameters.N)
-        beta       = self.parameters.beta
-        sigma      = self.parameters.sigma
-        gamma      = self.parameters.gamma
+        N = float(self.parameters.N)
+        beta = self.parameters.beta
+        sigma = self.parameters.sigma
+        gamma = self.parameters.gamma
 
-        new_exposed  = beta * S * I / N
+        new_exposed = beta * S * I / N
         new_infected = sigma * E
 
         dS = -new_exposed
-        dE =  new_exposed   - new_infected
-        dI =  new_infected  - gamma * I
-        dR =  gamma * I
+        dE = new_exposed - new_infected
+        dI = new_infected - gamma * I
+        dR = gamma * I
 
         return np.array([dS, dE, dI, dR])
 
@@ -89,27 +89,28 @@ class SEIRModel(CompartmentalModel):
         S, E, I, R = solution
         p = self.parameters
 
-        peak_idx      = int(np.argmax(I))
+        peak_idx = int(np.argmax(I))
         peak_infected = float(I[peak_idx])
-        peak_time     = float(t[peak_idx])
-        final_size    = self._ever_infected_fraction(S)
+        peak_time = float(t[peak_idx])
+        final_size = self._ever_infected_fraction(S)
 
         # Peak exposed
         peak_exposed_idx = int(np.argmax(E))
-        peak_exposed     = float(E[peak_exposed_idx])
+        peak_exposed = float(E[peak_exposed_idx])
 
         from .solver import estimate_herd_immunity
+
         hit = estimate_herd_immunity(p.r0)
 
         return {
-            "r0":                       p.r0,
-            "peak_infected":            peak_infected,
-            "peak_time":                peak_time,
-            "final_size":               final_size,
-            "peak_exposed":             peak_exposed,
-            "herd_immunity_threshold":  hit,
-            "t_incubation":             p.t_incubation,
-            "t_infectious":             p.t_infectious,
+            "r0": p.r0,
+            "peak_infected": peak_infected,
+            "peak_time": peak_time,
+            "final_size": final_size,
+            "peak_exposed": peak_exposed,
+            "herd_immunity_threshold": hit,
+            "t_incubation": p.t_incubation,
+            "t_infectious": p.t_infectious,
         }
 
 

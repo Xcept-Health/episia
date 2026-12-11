@@ -30,9 +30,9 @@ from .browser_plotter import save_html, to_react_props, to_json
 
 
 _BACKENDS = {
-    "plotly":      PlotlyPlotter,
-    "matplotlib":  MatplotlibPlotter,
-    "mpl":         MatplotlibPlotter,   # alias
+    "plotly": PlotlyPlotter,
+    "matplotlib": MatplotlibPlotter,
+    "mpl": MatplotlibPlotter,  # alias
 }
 
 
@@ -56,8 +56,7 @@ def get_plotter(
     cls = _BACKENDS.get(backend.lower())
     if cls is None:
         raise ValueError(
-            f"Unknown backend '{backend}'. "
-            f"Available: {list(_BACKENDS.keys())}"
+            f"Unknown backend '{backend}'. " f"Available: {list(_BACKENDS.keys())}"
         )
     return cls(config=config)
 

@@ -12,16 +12,15 @@ Every public function returns a subclass of EpiResult, ensuring:
 from __future__ import annotations
 
 import json
-import warnings
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple
 from abc import ABC, abstractmethod
 
 import numpy as np
 
 
-
 # Base
+
 
 class EpiResult(ABC):
     """
@@ -55,7 +54,9 @@ class EpiResult(ABC):
         try:
             import pandas as pd
         except ImportError:
-            raise ImportError("pandas is required for to_dataframe(). pip install pandas")
+            raise ImportError(
+                "pandas is required for to_dataframe(). pip install pandas"
+            )
         return pd.DataFrame([self._flatten(self.to_dict())])
 
     def plot(self, backend: str = "plotly", **kwargs):
@@ -125,7 +126,6 @@ class EpiResult(ABC):
         return f"({fmt.format(lower)}\u2013{fmt.format(upper)})"
 
 
-
 # Confidence interval container
 @dataclass
 class ConfidenceInterval:
@@ -138,6 +138,7 @@ class ConfidenceInterval:
         confidence: Confidence level (e.g. 0.95).
         method:     Method used to compute the interval.
     """
+
     lower: float
     upper: float
     confidence: float = 0.95
@@ -159,8 +160,8 @@ class ConfidenceInterval:
         return self.lower <= value <= self.upper
 
 
-
 # Association measures  (RR, OR, RD, IRR...)
+
 
 @dataclass
 class AssociationResult(EpiResult):
@@ -177,6 +178,7 @@ class AssociationResult(EpiResult):
         n_total:    Total sample size.
         metadata:   Extra key/value pairs (exposed/unexposed counts, etc.).
     """
+
     measure: str
     estimate: float
     ci: ConfidenceInterval
@@ -217,8 +219,8 @@ class AssociationResult(EpiResult):
         }
 
 
-
 # Proportion / descriptive
+
 
 @dataclass
 class ProportionResult(EpiResult):
@@ -233,6 +235,7 @@ class ProportionResult(EpiResult):
         label:       Human-readable label (e.g. 'attack_rate').
         metadata:    Extra context.
     """
+
     proportion: float
     ci: ConfidenceInterval
     numerator: Optional[int] = None
@@ -263,8 +266,8 @@ class ProportionResult(EpiResult):
         }
 
 
-
 # Sample size & power
+
 
 @dataclass
 class SampleSizeResult(EpiResult):
@@ -284,6 +287,7 @@ class SampleSizeResult(EpiResult):
         assumptions:  Input parameters for traceability.
         note:         Optional interpretive note.
     """
+
     n_total: Optional[int] = None
     n_per_group: Optional[int] = None
     n_cases: Optional[int] = None
@@ -303,7 +307,9 @@ class SampleSizeResult(EpiResult):
         if self.n_total is not None:
             lines.append(f"  Total     : {self.n_total:,}")
         if self.n_cases is not None:
-            lines.append(f"  Cases     : {self.n_cases:,}  Controls: {self.n_controls:,}")
+            lines.append(
+                f"  Cases     : {self.n_cases:,}  Controls: {self.n_controls:,}"
+            )
         if self.power is not None:
             lines.append(f"  Power     : {self.power:.1%}  \u03b1={self.alpha}")
         if self.note:
@@ -326,8 +332,8 @@ class SampleSizeResult(EpiResult):
         }
 
 
-
 # Diagnostic test
+
 
 @dataclass
 class DiagnosticResult(EpiResult):
@@ -348,6 +354,7 @@ class DiagnosticResult(EpiResult):
         ci_sensitivity: CI for sensitivity.
         ci_specificity: CI for specificity.
     """
+
     sensitivity: float
     specificity: float
     ppv: float
@@ -369,11 +376,13 @@ class DiagnosticResult(EpiResult):
     def __repr__(self) -> str:
         sens_ci = (
             f" {self._ci_str(self.ci_sensitivity.lower, self.ci_sensitivity.upper)}"
-            if self.ci_sensitivity else ""
+            if self.ci_sensitivity
+            else ""
         )
         spec_ci = (
             f" {self._ci_str(self.ci_specificity.lower, self.ci_specificity.upper)}"
-            if self.ci_specificity else ""
+            if self.ci_specificity
+            else ""
         )
         return (
             f"Sensitivity : {self.sensitivity:.3f}{sens_ci}\n"
@@ -395,8 +404,10 @@ class DiagnosticResult(EpiResult):
             "youden": self.youden,
             "prevalence": self.prevalence,
             "confusion_matrix": {
-                "tp": self.tp, "fp": self.fp,
-                "fn": self.fn, "tn": self.tn,
+                "tp": self.tp,
+                "fp": self.fp,
+                "fn": self.fn,
+                "tn": self.tn,
             },
         }
         if self.ci_sensitivity:
@@ -406,8 +417,8 @@ class DiagnosticResult(EpiResult):
         return d
 
 
-
 # ROC curve
+
 
 @dataclass
 class ROCResult(EpiResult):
@@ -423,6 +434,7 @@ class ROCResult(EpiResult):
         optimal_point:     Dict with sens/spec at optimal threshold.
         method:            Criterion for optimal threshold selection.
     """
+
     fpr: np.ndarray
     tpr: np.ndarray
     thresholds: np.ndarray
@@ -453,8 +465,8 @@ class ROCResult(EpiResult):
         }
 
 
-
 # Stratified analysis (Mantel-Haenszel)
+
 
 @dataclass
 class StratifiedResult(EpiResult):
@@ -471,6 +483,7 @@ class StratifiedResult(EpiResult):
         stratum_results: Per-stratum AssociationResult list.
         n_strata:        Number of strata.
     """
+
     measure: str
     mh_estimate: float
     ci: ConfidenceInterval
@@ -485,7 +498,8 @@ class StratifiedResult(EpiResult):
     def __repr__(self) -> str:
         hom = (
             f"  Homogeneity p={self.homogeneity_p:.3f}"
-            if self.homogeneity_p is not None else ""
+            if self.homogeneity_p is not None
+            else ""
         )
         em_flag = "  [EFFECT MODIFICATION LIKELY]" if self.effect_modifier else ""
         return (
@@ -509,8 +523,8 @@ class StratifiedResult(EpiResult):
         }
 
 
-
 # Epidemic model (SIR / SEIR / SEIRD)
+
 
 @dataclass
 class ModelResult(EpiResult):
@@ -528,6 +542,7 @@ class ModelResult(EpiResult):
         final_size:    Total proportion infected at end.
         metadata:      Extra simulation context.
     """
+
     model_type: str
     t: np.ndarray
     compartments: Dict[str, np.ndarray]
@@ -545,7 +560,9 @@ class ModelResult(EpiResult):
         if self.r0 is not None:
             lines.append(f"  R\u2080          : {self.r0:.3f}")
         if self.peak_infected is not None:
-            lines.append(f"  Peak infected : {self.peak_infected:,.0f}  at t={self.peak_time:.1f}")
+            lines.append(
+                f"  Peak infected : {self.peak_infected:,.0f}  at t={self.peak_time:.1f}"
+            )
         if self.final_size is not None:
             lines.append(f"  Final size    : {self.final_size:.1%}")
         lines.append(f"  Duration      : {self.t[0]:.0f}\u2013{self.t[-1]:.0f}")
@@ -575,8 +592,8 @@ class ModelResult(EpiResult):
         return pd.DataFrame({"t": self.t, **self.compartments})
 
 
-
 # Time series / incidence
+
 
 @dataclass
 class TimeSeriesResult(EpiResult):
@@ -591,6 +608,7 @@ class TimeSeriesResult(EpiResult):
         doubling_time: Estimated doubling time (if applicable).
         metadata:     Additional analysis context.
     """
+
     times: np.ndarray
     values: np.ndarray
     trend: Optional[np.ndarray] = None
@@ -602,7 +620,9 @@ class TimeSeriesResult(EpiResult):
 
     def __repr__(self) -> str:
         lines = [f"Time Series  n={len(self.times)} periods"]
-        lines.append(f"  Total  : {self.values.sum():.0f}  Peak: {self.values.max():.0f}")
+        lines.append(
+            f"  Total  : {self.values.sum():.0f}  Peak: {self.values.max():.0f}"
+        )
         if self.trend_method:
             lines.append(f"  Trend  : {self.trend_method}")
         if self.doubling_time is not None:
@@ -630,8 +650,8 @@ class TimeSeriesResult(EpiResult):
         return pd.DataFrame(data)
 
 
-
 # Regression
+
 
 @dataclass
 class RegressionResult(EpiResult):
@@ -649,6 +669,7 @@ class RegressionResult(EpiResult):
         n:            Sample size.
         converged:    Whether optimisation converged.
     """
+
     model_type: str
     coefficients: Dict[str, float]
     p_values: Dict[str, float]
@@ -687,8 +708,8 @@ class RegressionResult(EpiResult):
         }
 
 
-
 # Factory helpers
+
 
 def make_ci(
     lower: float,
@@ -697,7 +718,9 @@ def make_ci(
     method: str = "wald",
 ) -> ConfidenceInterval:
     """Convenience factory for ConfidenceInterval."""
-    return ConfidenceInterval(lower=lower, upper=upper, confidence=confidence, method=method)
+    return ConfidenceInterval(
+        lower=lower, upper=upper, confidence=confidence, method=method
+    )
 
 
 def make_association(
@@ -743,7 +766,6 @@ def make_proportion(
         denominator=denominator,
         label=label,
     )
-
 
 
 # Exports

@@ -10,7 +10,7 @@ Public class: ModelCalibrator
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 from scipy.optimize import minimize, OptimizeResult
@@ -29,19 +29,19 @@ class CalibrationResult:
         n_iterations: Number of function evaluations.
         residuals:    Observed − predicted array.
     """
-    parameters:   Dict[str, float]
-    loss:         float
-    success:      bool
-    message:      str
+
+    parameters: Dict[str, float]
+    loss: float
+    success: bool
+    message: str
     n_iterations: int
-    residuals:    Optional[np.ndarray] = None
+    residuals: Optional[np.ndarray] = None
 
     def __repr__(self) -> str:
         status = "converged" if self.success else "failed"
         params = ", ".join(f"{k}={v:.4f}" for k, v in self.parameters.items())
         return (
-            f"CalibrationResult({status}, loss={self.loss:.4f}, "
-            f"params=[{params}])"
+            f"CalibrationResult({status}, loss={self.loss:.4f}, " f"params=[{params}])"
         )
 
 
@@ -99,11 +99,11 @@ class ModelCalibrator:
             fit_params:    Parameters to fit; values are (lower, upper) bounds.
             loss:          Loss function: 'mse', 'rmse', 'mae', 'poisson'.
         """
-        self.model_class  = model_class
-        self.param_class  = param_class
+        self.model_class = model_class
+        self.param_class = param_class
         self.fixed_params = fixed_params
-        self.fit_params   = fit_params
-        self.loss         = loss
+        self.fit_params = fit_params
+        self.loss = loss
 
     # public
 
@@ -133,16 +133,18 @@ class ModelCalibrator:
         """
         t_obs = np.asarray(t_observed, dtype=float)
 
-        param_names  = list(self.fit_params.keys())
-        bounds       = [self.fit_params[k] for k in param_names]
-        x0           = [np.mean(b) for b in bounds]  # start at midpoint
+        param_names = list(self.fit_params.keys())
+        bounds = [self.fit_params[k] for k in param_names]
+        x0 = [np.mean(b) for b in bounds]  # start at midpoint
 
         result_cache: Dict = {}
 
         def objective(x: np.ndarray) -> float:
             trial_params = dict(zip(param_names, x))
             loss_val, residuals = self._evaluate(
-                trial_params, t_obs, observed,
+                trial_params,
+                t_obs,
+                observed,
             )
             result_cache["last_residuals"] = residuals
             return loss_val
@@ -199,7 +201,7 @@ class ModelCalibrator:
     ) -> Tuple[float, np.ndarray]:
         """Run model, interpolate to t_obs, compute loss."""
         try:
-            model  = self._build_model(fit_params)
+            model = self._build_model(fit_params)
             result = model.run()
         except Exception:
             # Return large penalty on solver failure
@@ -207,7 +209,7 @@ class ModelCalibrator:
             return 1e12, np.zeros(total_n)
 
         residuals_all = []
-        total_loss    = 0.0
+        total_loss = 0.0
 
         for comp, obs in observed.items():
             if comp == "incidence":
@@ -220,8 +222,8 @@ class ModelCalibrator:
                     continue
                 # Interpolate to observation times
                 predicted = np.interp(t_obs, result.t, predicted_full)
-            obs       = np.asarray(obs, dtype=float)
-            res       = obs - predicted
+            obs = np.asarray(obs, dtype=float)
+            res = obs - predicted
             residuals_all.append(res)
 
             total_loss += self._compute_loss(obs, predicted)
@@ -242,7 +244,7 @@ class ModelCalibrator:
         pred: np.ndarray,
     ) -> float:
         """Compute scalar loss between observed and predicted."""
-        eps = 1.0   # prevent log(0)
+        eps = 1.0  # prevent log(0)
         if self.loss == "mse":
             return float(np.mean((obs - pred) ** 2))
         elif self.loss == "rmse":
