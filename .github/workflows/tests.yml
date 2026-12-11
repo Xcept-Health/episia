@@ -43,7 +43,9 @@ jobs:
 
       - name: Run the documentation examples
         if: matrix.python-version == '3.12'
-        run: python docs/check_snippets.py
+        run: |
+          pip install openpyxl
+          python docs/check_snippets.py
 
       - name: Upload coverage report
         if: matrix.python-version == '3.12'
