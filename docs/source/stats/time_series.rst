@@ -52,6 +52,7 @@ Examples
 
 Creating an epidemic curve::
 
+    import numpy as np
     import pandas as pd
     from episia.stats.time_series import epidemic_curve, TimeAggregation
 
@@ -85,7 +86,7 @@ Detecting epidemic threshold::
         multiplier=2.0
     )
 
-    print(f"Threshold: {result['threshold']:.1f}")
+    print(f"Threshold on the last day: {result['threshold'][-1]:.1f}")
     print(f"Epidemic days: {result['epidemic_days']}")
 
 Time-varying reproductive number::

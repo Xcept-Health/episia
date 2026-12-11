@@ -20,7 +20,7 @@ Public functions
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
@@ -28,10 +28,10 @@ from typing import Any, Dict, List, Optional, Union
 
 @dataclass
 class ReportSection:
-    kind:    str
+    kind: str
     content: Any
-    title:   Optional[str] = None
-    level:   int = 2
+    title: Optional[str] = None
+    level: int = 2
     caption: Optional[str] = None
 
 
@@ -57,66 +57,82 @@ class EpiReport:
         date: Optional[str] = None,
         description: Optional[str] = None,
     ):
-        self.title       = title
-        self.author      = author
+        self.title = title
+        self.author = author
         self.institution = institution
-        self.date        = date or datetime.now().strftime("%d %B %Y")
+        self.date = date or datetime.now().strftime("%d %B %Y")
         self.description = description
         self.sections: List[ReportSection] = []
 
     # Adders ─────
 
-    def add_text(self, text: str, title: Optional[str] = None,
-                 level: int = 2) -> "EpiReport":
-        self.sections.append(ReportSection(
-            kind="text", content=text, title=title, level=level))
+    def add_text(
+        self, text: str, title: Optional[str] = None, level: int = 2
+    ) -> "EpiReport":
+        self.sections.append(
+            ReportSection(kind="text", content=text, title=title, level=level)
+        )
         return self
 
-    def add_metrics(self, metrics: Dict[str, Any],
-                    title: Optional[str] = "Key indicators") -> "EpiReport":
-        self.sections.append(ReportSection(
-            kind="metrics", content=metrics, title=title))
+    def add_metrics(
+        self, metrics: Dict[str, Any], title: Optional[str] = "Key indicators"
+    ) -> "EpiReport":
+        self.sections.append(
+            ReportSection(kind="metrics", content=metrics, title=title)
+        )
         return self
 
-    def add_table(self, data: Any, title: Optional[str] = None,
-                  caption: Optional[str] = None,
-                  max_rows: int = 100) -> "EpiReport":
+    def add_table(
+        self,
+        data: Any,
+        title: Optional[str] = None,
+        caption: Optional[str] = None,
+        max_rows: int = 100,
+    ) -> "EpiReport":
         try:
             import pandas as pd
+
             if not isinstance(data, pd.DataFrame):
                 data = pd.DataFrame(data)
             if len(data) > max_rows:
-                caption = (caption or "") + f"\n*Truncated to {max_rows}/{len(data)} rows.*"
+                caption = (
+                    caption or ""
+                ) + f"\n*Truncated to {max_rows}/{len(data)} rows.*"
                 data = data.head(max_rows)
         except ImportError:
             pass
-        self.sections.append(ReportSection(
-            kind="table", content=data, title=title, caption=caption))
+        self.sections.append(
+            ReportSection(kind="table", content=data, title=title, caption=caption)
+        )
         return self
 
-    def add_result(self, result: Any,
-                   title: Optional[str] = None) -> "EpiReport":
+    def add_result(self, result: Any, title: Optional[str] = None) -> "EpiReport":
         repr_str = repr(result)
-        self.sections.append(ReportSection(
-            kind="text",
-            content="```\n" + repr_str + "\n```",
-            title=title or result.__class__.__name__,
-        ))
+        self.sections.append(
+            ReportSection(
+                kind="text",
+                content="```\n" + repr_str + "\n```",
+                title=title or result.__class__.__name__,
+            )
+        )
         if hasattr(result, "to_dict"):
             d = result.to_dict()
-            flat = {k: _fmt(v) for k, v in d.items()
-                    if not isinstance(v, (dict, list))}
+            flat = {k: _fmt(v) for k, v in d.items() if not isinstance(v, (dict, list))}
             if flat:
-                self.sections.append(ReportSection(
-                    kind="metrics", content=flat))
+                self.sections.append(ReportSection(kind="metrics", content=flat))
         return self
 
-    def add_figure(self, figure: Any, title: Optional[str] = None,
-                   caption: Optional[str] = None,
-                   width: str = "100%") -> "EpiReport":
+    def add_figure(
+        self,
+        figure: Any,
+        title: Optional[str] = None,
+        caption: Optional[str] = None,
+        width: str = "100%",
+    ) -> "EpiReport":
         html = _figure_to_html(figure, width)
-        self.sections.append(ReportSection(
-            kind="figure", content=html, title=title, caption=caption))
+        self.sections.append(
+            ReportSection(kind="figure", content=html, title=title, caption=caption)
+        )
         return self
 
     def add_divider(self) -> "EpiReport":
@@ -138,19 +154,20 @@ class EpiReport:
 
         for sec in self.sections:
             if sec.kind == "divider":
-                lines.append("\n---\n"); continue
+                lines.append("\n---\n")
+                continue
             if sec.title:
                 lines.append(f"\n{'#' * min(sec.level, 4)} {sec.title}\n")
             if sec.kind == "text":
                 lines.append(str(sec.content))
             elif sec.kind == "metrics":
-                lines += ["| Indicator | Value |",
-                          "|:-----------|-------:|"]
+                lines += ["| Indicator | Value |", "|:-----------|-------:|"]
                 for k, v in sec.content.items():
                     lines.append(f"| {k} | {_fmt(v)} |")
             elif sec.kind == "table":
                 try:
                     import pandas as pd
+
                     if isinstance(sec.content, pd.DataFrame):
                         lines.append(sec.content.to_markdown(index=True))
                     else:
@@ -175,15 +192,19 @@ class EpiReport:
         parts = []
         for sec in self.sections:
             if sec.kind == "divider":
-                parts.append("<hr>"); continue
+                parts.append("<hr>")
+                continue
             if sec.title:
                 tag = f"h{min(sec.level, 4)}"
                 parts.append(f"<{tag}>{_esc(sec.title)}</{tag}>")
             if sec.kind == "text":
                 content = str(sec.content)
                 if content.startswith("```"):
-                    inner = content.strip("`").strip()
-                    code  = "\n".join(inner.split("\n")[1:])
+                    lines = content.split("\n")
+                    # Drop the opening fence (and its language tag) and the
+                    # closing one; a one-line result used to come out empty.
+                    end = -1 if lines[-1].strip().startswith("```") else len(lines)
+                    code = "\n".join(lines[1:end])
                     parts.append(f"<pre><code>{_esc(code)}</code></pre>")
                 else:
                     for para in content.split("\n\n"):
@@ -203,10 +224,15 @@ class EpiReport:
             elif sec.kind == "table":
                 try:
                     import pandas as pd
+
                     if isinstance(sec.content, pd.DataFrame):
-                        parts.append(sec.content.to_html(
-                            classes="epi-table", border=0,
-                            float_format=lambda x: f"{x:.4f}"))
+                        parts.append(
+                            sec.content.to_html(
+                                classes="epi-table",
+                                border=0,
+                                float_format=lambda x: f"{x:.4f}",
+                            )
+                        )
                     else:
                         parts.append(f"<pre>{_esc(str(sec.content))}</pre>")
                 except ImportError:
@@ -220,13 +246,25 @@ class EpiReport:
         if self.author:
             meta += f"<span><strong>Author:</strong> {_esc(self.author)}</span>"
         if self.institution:
-            meta += f"<span><strong>Institution:</strong> {_esc(self.institution)}</span>"
+            meta += (
+                f"<span><strong>Institution:</strong> {_esc(self.institution)}</span>"
+            )
         meta += f"<span><strong>Date:</strong> {_esc(self.date)}</span>"
-        desc = f'<p class="desc">{_esc(self.description)}</p>' if self.description else ""
+        desc = (
+            f'<p class="desc">{_esc(self.description)}</p>' if self.description else ""
+        )
 
+        body = "\n".join(parts)
+        if "Plotly.newPlot" in body:
+            # Embed plotly.js once, so the report is self-contained and offline
+            from plotly.offline import get_plotlyjs
+
+            body = f'<script type="text/javascript">{get_plotlyjs()}</script>\n' + body
         return _HTML_TEMPLATE.format(
-            title=_esc(self.title), meta=meta,
-            description=desc, body="\n".join(parts),
+            title=_esc(self.title),
+            meta=meta,
+            description=desc,
+            body=body,
         )
 
     def save_html(self, path: Union[str, Path]) -> Path:
@@ -238,8 +276,10 @@ class EpiReport:
 
     def to_json(self, indent: int = 2) -> str:
         export: Dict[str, Any] = {
-            "title": self.title, "author": self.author,
-            "institution": self.institution, "date": self.date,
+            "title": self.title,
+            "author": self.author,
+            "institution": self.institution,
+            "date": self.date,
             "sections": [],
         }
         for sec in self.sections:
@@ -251,6 +291,7 @@ class EpiReport:
             elif sec.kind == "table":
                 try:
                     import pandas as pd
+
                     entry["content"] = (
                         sec.content.to_dict(orient="records")
                         if isinstance(sec.content, pd.DataFrame)
@@ -263,8 +304,9 @@ class EpiReport:
             if sec.caption:
                 entry["caption"] = sec.caption
             export["sections"].append(entry)
-        return json.dumps(export, ensure_ascii=False, indent=indent,
-                          default=_json_default)
+        return json.dumps(
+            export, ensure_ascii=False, indent=indent, default=_json_default
+        )
 
     def save_json(self, path: Union[str, Path]) -> Path:
         path = Path(path)
@@ -275,7 +317,8 @@ class EpiReport:
         return f"EpiReport('{self.title}', {len(self.sections)} sections)"
 
 
-# Factory functions 
+# Factory functions
+
 
 def report_from_result(
     result: Any,
@@ -308,20 +351,23 @@ def report_from_model(
     theme: str = "scientific",
 ) -> EpiReport:
     """Full model simulation report (SIR / SEIR / SEIRD)."""
-    mtype  = model_result.model_type
+    mtype = model_result.model_type
     report = EpiReport(
         title=title or f"Model report — {mtype}",
-        author=author, institution=institution,
+        author=author,
+        institution=institution,
     )
 
     report.add_text(
-        f"Compartmental model simulation **{mtype}** "
-        f"with the parameters below.",
+        f"Compartmental model simulation **{mtype}** " f"with the parameters below.",
         title="Introduction",
     )
 
-    params = {k: _fmt(v) for k, v in model_result.parameters.items()
-              if not isinstance(v, (list, dict))}
+    params = {
+        k: _fmt(v)
+        for k, v in model_result.parameters.items()
+        if not isinstance(v, (list, dict))
+    }
     report.add_metrics(params, title="Parameters")
 
     metrics: Dict[str, Any] = {}
@@ -331,7 +377,7 @@ def report_from_model(
         metrics["Herd immunity threshold"] = f"{hit:.1%}"
     if model_result.peak_infected is not None:
         metrics["Peak infectious"] = f"{model_result.peak_infected:,.0f}"
-        metrics["Peak day"]      = f"{model_result.peak_time:.0f}"
+        metrics["Peak day"] = f"{model_result.peak_time:.0f}"
     if model_result.final_size is not None:
         metrics["Final size"] = f"{model_result.final_size:.1%}"
         n = model_result.parameters.get("N", 1)
@@ -340,8 +386,11 @@ def report_from_model(
 
     try:
         fig = model_result.plot(backend=backend)
-        report.add_figure(fig, title="Model trajectories",
-                          caption=f"Simulation {mtype} — S/E/I/R(/D) compartments.")
+        report.add_figure(
+            fig,
+            title="Model trajectories",
+            caption=f"Simulation {mtype} — S/E/I/R(/D) compartments.",
+        )
     except Exception:
         pass
 
@@ -354,67 +403,99 @@ def report_from_model(
         )
         s = sensitivity_result.summary()
         sa_m: Dict[str, str] = {}
-        for m, lbl in [("r0","R₀"), ("peak_infected","Peak infectious"),
-                        ("final_size","Final size")]:
+        for m, lbl in [
+            ("r0", "R₀"),
+            ("peak_infected", "Peak infectious"),
+            ("final_size", "Final size"),
+        ]:
             if f"{m}_median" in s:
                 sa_m[f"{lbl}  median"] = _fmt(s[f"{m}_median"])
-                sa_m[f"{lbl}  90% CI"]  = (
-                    f"[{_fmt(s[f'{m}_p5'])}, {_fmt(s[f'{m}_p95'])}]")
+                sa_m[f"{lbl}  90% CI"] = (
+                    f"[{_fmt(s[f'{m}_p5'])}, {_fmt(s[f'{m}_p95'])}]"
+                )
         report.add_metrics(sa_m)
         try:
             fig_sa = sensitivity_result.plot(compartment="I", backend=backend)
-            report.add_figure(fig_sa, title="Uncertainty envelope",
-                              caption="Percentiles 5–25–50–75–95.")
+            report.add_figure(
+                fig_sa,
+                title="Uncertainty envelope",
+                caption="Percentiles 5–25–50–75–95.",
+            )
         except Exception:
             pass
 
     try:
         df = model_result.to_dataframe()
-        idx = [0, len(df)//4, len(df)//2, 3*len(df)//4, len(df)-1]
-        report.add_table(df.iloc[idx], title="Trajectory excerpt",
-                         caption="Values at t=0, 25%, 50%, 75%, end.")
+        idx = [0, len(df) // 4, len(df) // 2, 3 * len(df) // 4, len(df) - 1]
+        report.add_table(
+            df.iloc[idx],
+            title="Trajectory excerpt",
+            caption="Values at t=0, 25%, 50%, 75%, end.",
+        )
     except Exception:
         pass
 
     return report
 
 
-# Helpers 
+# Helpers
+
 
 def _fmt(v: Any) -> str:
-    if v is None: return ""
+    if v is None:
+        return ""
     if isinstance(v, float):
         return f"{v:,.1f}" if abs(v) >= 1000 else f"{v:.4f}"
     if isinstance(v, int):
         return f"{v:,}"
     return str(v)
 
+
 def _esc(s: str) -> str:
-    return (str(s).replace("&","&amp;").replace("<","&lt;")
-            .replace(">","&gt;").replace('"',"&quot;"))
+    return (
+        str(s)
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
 
 def _json_default(obj: Any) -> Any:
     import numpy as np
-    if isinstance(obj, np.integer): return int(obj)
-    if isinstance(obj, np.floating): return float(obj)
-    if isinstance(obj, np.ndarray): return obj.tolist()
+
+    if isinstance(obj, np.integer):
+        return int(obj)
+    if isinstance(obj, np.floating):
+        return float(obj)
+    if isinstance(obj, np.ndarray):
+        return obj.tolist()
     return str(obj)
+
 
 def _figure_to_html(figure: Any, width: str = "100%") -> str:
     try:
         import plotly.io as pio
-        return pio.to_html(figure, full_html=False,
-                           include_plotlyjs="cdn", default_width=width)
+
+        # plotly.js is embedded once per report in to_html(), so the report
+        # works offline
+        return pio.to_html(
+            figure, full_html=False, include_plotlyjs=False, default_width=width
+        )
     except Exception:
         pass
     try:
-        import io, base64
+        import base64
+        import io
+
         buf = io.BytesIO()
         figure.savefig(buf, format="png", dpi=120, bbox_inches="tight")
         buf.seek(0)
         b64 = base64.b64encode(buf.read()).decode()
-        return (f'<img src="data:image/png;base64,{b64}" '
-                f'style="width:{width};max-width:100%;" alt="figure">')
+        return (
+            f'<img src="data:image/png;base64,{b64}" '
+            f'style="width:{width};max-width:100%;" alt="figure">'
+        )
     except Exception:
         return "<p><em>[Figure not available]</em></p>"
 
@@ -597,6 +678,8 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
 
 
 __all__ = [
-    "EpiReport", "ReportSection",
-    "report_from_result", "report_from_model",
+    "EpiReport",
+    "ReportSection",
+    "report_from_result",
+    "report_from_model",
 ]

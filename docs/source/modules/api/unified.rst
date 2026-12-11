@@ -48,8 +48,11 @@ Epidemic models::
 Data handling::
 
     # Read surveillance data
-    ds = epi.read_csv("cases.csv", date_col="date", cases_col="cases")
-    ds.epicurve().plot().show()
+    import pandas as pd
+    pd.DataFrame({"date": pd.date_range("2024-01-01", periods=8, freq="W-MON"),
+                  "cases": [3, 5, 4, 7, 12, 9, 6, 4]}).to_csv("cases.csv", index=False)
+    ds = epi.surveillance_from_csv("cases.csv", date_col="date", cases_col="cases")
+    print(ds.summary())
 
 Reporting::
 

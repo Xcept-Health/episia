@@ -86,4 +86,4 @@ Comparing compartments::
 
     fig = result.plot(compartment='I', title="Infectious")
     fig = result.plot(compartment='R', title="Recovered")
-    fig = result.plot(compartment='D', title="Deaths")
+    # compartment='D' (deaths) is available for SEIRD models

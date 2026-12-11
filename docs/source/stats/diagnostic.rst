@@ -87,6 +87,8 @@ Fagan's nomogram::
 
 Comparing two tests::
 
+    from episia.stats.diagnostic import compare_diagnostic_tests, diagnostic_test_2x2
+
     result1 = diagnostic_test_2x2(tp=80, fp=20, fn=10, tn=90)
     result2 = diagnostic_test_2x2(tp=75, fp=15, fn=15, tn=95)
     

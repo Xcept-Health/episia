@@ -36,7 +36,7 @@ then visualize the resulting epidemic curve.
 recovered compartments over time) plus summary metrics such as R0, peak
 infected count, and epidemic duration. See :doc:`models/index` for the SIR,
 SEIR, and SEIRD model classes, and
-`seir_interactive_with_matplotlib.py <https://github.com/Xcept-Health/episia/blob/main/exemples/seir_interactive_with_matplotlib.py>`_
+`seir_interactive_with_matplotlib.py <https://github.com/Xcept-Health/episia/blob/main/examples/seir_interactive_with_matplotlib.py>`_
 for an interactive version with sliders to explore parameters live.
 
 Biostatistics
@@ -44,21 +44,22 @@ Biostatistics
 
 Compute the classical epidemiological measures used to quantify association
 and diagnostic performance, each systematically validated against OpenEpi
-(see the `validation notebook <https://github.com/Xcept-Health/episia/blob/main/exemples/episia_vs_openepi.ipynb>`_).
+(see the `validation notebook <https://github.com/Xcept-Health/episia/blob/main/examples/validation.ipynb>`_).
 
 .. code-block:: python
 
     from episia import epi
 
-    # Calculate risk ratio
+    # Calculate risk ratio. 2x2 layout: a = exposed cases, b = unexposed cases,
+    # c = exposed non-cases, d = unexposed non-cases (exposure in columns)
     rr = epi.risk_ratio(a=40, b=10, c=20, d=30)
     print(rr)
-    # Output: Risk Ratio: 2.667 (1.514-4.696)
+    # Output: Risk Ratio: 2.667 (1.514-4.696) *
 
     # Confidence interval for proportion
     prop = epi.proportion_ci(k=45, n=100)
     print(prop)
-    # Output: Proportion: 0.4500 (0.354-0.549)
+    # Output: Proportion: 0.4500 (0.3561-0.5476)
 
     # Diagnostic test evaluation
     diag = epi.diagnostic_test_2x2(tp=80, fp=20, fn=10, tn=90)
@@ -81,6 +82,7 @@ manual CSV exports.
 
 .. code-block:: python
 
+    # Needs access to a DHIS2 server (not run by the documentation check)
     from episia.dhis2 import DHIS2Client
 
     # Connect to DHIS2 demo instance
@@ -92,7 +94,7 @@ manual CSV exports.
 
     # Fetch surveillance data
     ds = client.to_dataset(
-        data_element = "FTRrcoaog83",  # Malaria cases
+        data_element = "FTRrcoaog83",  # a data element of the DHIS2 demo database
         period       = "LAST_52_WEEKS",
         org_unit     = "ImspTQPwCqd",   # Sierra Leone
     )
@@ -134,7 +136,7 @@ Markdown, or JSON) with no external dependencies at read time.
 ``report.save_html`` produces a standalone HTML file (charts embedded, no
 internet connection needed to view it) suitable for sharing with ministries
 of health or field teams. See
-`Quick_report.py <https://github.com/Xcept-Health/episia/blob/main/exemples/Quick_report.py>`_
+`Quick_report.py <https://github.com/Xcept-Health/episia/blob/main/examples/Quick_report.py>`_
 for a script that runs a model, prints a risk ratio, and opens the generated
 report in your browser in one go.
 
@@ -142,6 +144,6 @@ Next Steps
 ----------
 
 - **Full API reference**: :doc:`api_reference` for every public function, class, and module.
-- **Validation against OpenEpi**: `episia_vs_openepi.ipynb <https://github.com/Xcept-Health/episia/blob/main/exemples/episia_vs_openepi.ipynb>`_ compares Episia's statistical output against the reference tool.
-- **Interactive dashboard**: `episia_streamlit.py <https://github.com/Xcept-Health/episia/blob/main/exemples/streamlit/episia_streamlit.py>`_, a Streamlit app covering models, biostatistics, and DHIS2 in a single UI.
-- **More examples**: the `exemples/ directory <https://github.com/Xcept-Health/episia/tree/main/exemples>`_ for additional scripts.
+- **Validation against OpenEpi**: `validation.ipynb <https://github.com/Xcept-Health/episia/blob/main/examples/validation.ipynb>`_ compares Episia's statistical output against the reference tool.
+- **Interactive dashboard**: `episia_streamlit.py <https://github.com/Xcept-Health/episia/blob/main/examples/streamlit/episia_streamlit.py>`_, a Streamlit app covering models, biostatistics, and DHIS2 in a single UI.
+- **More examples**: the `examples/ directory <https://github.com/Xcept-Health/episia/tree/main/examples>`_ for additional scripts.

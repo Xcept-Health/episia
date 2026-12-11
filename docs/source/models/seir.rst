@@ -56,7 +56,7 @@ COVID-19 modeling::
 
     print(f"R₀: {params.r0:.2f}")
     print(f"Peak infected: {result.peak_infected:,.0f}")
-    print(f"Peak exposed: {result.metadata['metrics']['peak_exposed']:,.0f}")
+    print(f"Peak exposed: {result.compartments['E'].max():,.0f}")
 
     result.plot().show()
 

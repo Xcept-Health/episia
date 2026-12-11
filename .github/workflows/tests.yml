@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        python-version: ["3.9", "3.10", "3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
 
     steps:
       - name: Checkout
@@ -29,14 +29,23 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Install package with dev and ml extras
+      - name: Install package with dev extras
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,ml]"
+          pip install -e ".[dev]"
 
       - name: Run test suite
         run: |
           pytest tests/ -v --cov=episia --cov-report=xml --cov-report=term-missing
+
+      - name: Run docstring examples
+        run: pytest --doctest-modules src/episia -q
+
+      - name: Run the documentation examples
+        if: matrix.python-version == '3.12'
+        run: |
+          pip install openpyxl
+          python docs/check_snippets.py
 
       - name: Upload coverage report
         if: matrix.python-version == '3.12'
@@ -46,7 +55,7 @@ jobs:
           path: coverage.xml
 
   lint:
-    name: Lint (flake8 + mypy)
+    name: Lint (black + flake8; mypy informative)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -61,12 +70,35 @@ jobs:
       - name: Install package with dev extras
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,ml]"
+          pip install -e ".[dev]"
 
-      - name: Run flake8
-        run: flake8 src/episia --max-line-length=120 --extend-ignore=E203,W503
-        continue-on-error: true
+      - name: Check formatting (black)
+        run: black --check src/episia
 
-      - name: Run mypy
+      - name: Run flake8 (settings in .flake8)
+        run: flake8 src/episia
+
+      # mypy still reports type errors in older modules; they are being fixed
+      # (see the changelog), so this step does not fail the build yet.
+      - name: Run mypy (informative)
         run: mypy src/episia
         continue-on-error: true
+
+  oldest-deps:
+    name: Oldest dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install oldest allowed versions and run tests
+        run: |
+          python -m pip install --upgrade pip
+          pip install "numpy==1.24.0" "scipy==1.10.0" "pandas==1.5.0" "plotly==5.15.0" "matplotlib==3.7.0" "scikit-learn==1.2.0" "statsmodels==0.14.0" pytest requests
+          pip install -e . --no-deps
+          pytest tests -q 

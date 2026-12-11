@@ -1,4 +1,0 @@
-episia
-streamlit
-pandas
-plotly

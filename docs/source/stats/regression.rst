@@ -81,13 +81,22 @@ Poisson regression::
 
 Likelihood ratio test::
 
-    from episia.stats.regression import likelihood_ratio_test
+    import numpy as np
+    from episia.stats.regression import likelihood_ratio_test, logistic_regression
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(300, 2))
+    y = (rng.random(300) < 1 / (1 + np.exp(-(0.3 + 1.0 * X[:, 0])))).astype(float)
+    full_model = logistic_regression(X, y)
+    reduced_model = logistic_regression(X[:, :1], y)
 
     # Full model vs reduced model
     lrt = likelihood_ratio_test(full_model, reduced_model)
     print(f"LR test: χ²={lrt['lr_statistic']:.3f}, p={lrt['p_value']:.4f}")
 
 Multicollinearity check::
+
+    from episia.stats.regression import calculate_vif
 
     vif = calculate_vif(X)
     for var, value in vif.items():

@@ -17,9 +17,6 @@ from __future__ import annotations
 import os
 from typing import Any, Dict, List, Optional
 
-import matplotlib as _mpl
-import matplotlib.style as _mpl_style
-
 
 # Theme registry
 
@@ -33,34 +30,58 @@ _active_theme: str = "scientific"
 
 # Plotly colour palettes per theme (mirrors plotly_plotter._PALETTES)
 _PLOTLY_PALETTES: Dict[str, List[str]] = {
-    "scientific":  ["#1f77b4", "#d62728", "#2ca02c", "#ff7f0e", "#9467bd",
-                    "#8c564b", "#e377c2", "#7f7f7f"],
-    "minimal":     ["#333333", "#888888", "#bbbbbb", "#555555", "#aaaaaa"],
-    "dark":        ["#64b5f6", "#ef5350", "#66bb6a", "#ffa726", "#ab47bc",
-                    "#26c6da", "#d4e157", "#ff7043"],
-    "colorblind":  ["#0072B2", "#E69F00", "#56B4E9", "#009E73", "#F0E442",
-                    "#D55E00", "#CC79A7", "#999999"],
+    "scientific": [
+        "#1f77b4",
+        "#d62728",
+        "#2ca02c",
+        "#ff7f0e",
+        "#9467bd",
+        "#8c564b",
+        "#e377c2",
+        "#7f7f7f",
+    ],
+    "minimal": ["#333333", "#888888", "#bbbbbb", "#555555", "#aaaaaa"],
+    "dark": [
+        "#64b5f6",
+        "#ef5350",
+        "#66bb6a",
+        "#ffa726",
+        "#ab47bc",
+        "#26c6da",
+        "#d4e157",
+        "#ff7043",
+    ],
+    "colorblind": [
+        "#0072B2",
+        "#E69F00",
+        "#56B4E9",
+        "#009E73",
+        "#F0E442",
+        "#D55E00",
+        "#CC79A7",
+        "#999999",
+    ],
 }
 
 # Plotly paper/plot background per theme
 _PLOTLY_BG: Dict[str, Dict[str, str]] = {
-    "scientific":  {"paper": "#ffffff", "plot": "#ffffff", "font": "#222222"},
-    "minimal":     {"paper": "#ffffff", "plot": "#ffffff", "font": "#333333"},
-    "dark":        {"paper": "#1e1e2e", "plot": "#1e1e2e", "font": "#eeeeee"},
-    "colorblind":  {"paper": "#ffffff", "plot": "#ffffff", "font": "#222222"},
+    "scientific": {"paper": "#ffffff", "plot": "#ffffff", "font": "#222222"},
+    "minimal": {"paper": "#ffffff", "plot": "#ffffff", "font": "#333333"},
+    "dark": {"paper": "#1e1e2e", "plot": "#1e1e2e", "font": "#eeeeee"},
+    "colorblind": {"paper": "#ffffff", "plot": "#ffffff", "font": "#222222"},
 }
 
 # Matplotlib built-in fallbacks when .mplstyle file is empty / missing
 _MPL_FALLBACKS: Dict[str, str] = {
-    "scientific":  "seaborn-v0_8-paper",
-    "minimal":     "seaborn-v0_8-white",
-    "dark":        "dark_background",
-    "colorblind":  "seaborn-v0_8-colorblind",
+    "scientific": "seaborn-v0_8-paper",
+    "minimal": "seaborn-v0_8-white",
+    "dark": "dark_background",
+    "colorblind": "seaborn-v0_8-colorblind",
 }
 
 
-
 # Public API
+
 
 def set_theme(theme: str) -> None:
     """
@@ -127,9 +148,9 @@ def get_plotly_layout(theme: Optional[str] = None) -> Dict[str, Any]:
     bg = _PLOTLY_BG[t]
     return {
         "paper_bgcolor": bg["paper"],
-        "plot_bgcolor":  bg["plot"],
-        "font":          {"color": bg["font"]},
-        "colorway":      _PLOTLY_PALETTES[t],
+        "plot_bgcolor": bg["plot"],
+        "font": {"color": bg["font"]},
+        "colorway": _PLOTLY_PALETTES[t],
     }
 
 
@@ -185,24 +206,23 @@ def register_theme(
     AVAILABLE_THEMES.append(name)
     _PLOTLY_PALETTES[name] = palette
     _PLOTLY_BG[name] = {
-        "paper": bg_paper, "plot": bg_plot, "font": font_color,
+        "paper": bg_paper,
+        "plot": bg_plot,
+        "font": font_color,
     }
 
     if mplstyle_path:
-        _MPL_FALLBACKS[name] = mplstyle_path   # treated as a path by _apply_mpl
+        _MPL_FALLBACKS[name] = mplstyle_path  # treated as a path by _apply_mpl
     else:
         _MPL_FALLBACKS[name] = "default"
 
 
-
 # Internal helpers
+
 
 def _validate(theme: str) -> None:
     if theme not in AVAILABLE_THEMES:
-        raise ValueError(
-            f"Unknown theme '{theme}'. "
-            f"Available: {AVAILABLE_THEMES}"
-        )
+        raise ValueError(f"Unknown theme '{theme}'. " f"Available: {AVAILABLE_THEMES}")
 
 
 def _apply_mpl(theme: str) -> None:

@@ -54,4 +54,5 @@ Verify Installation
 
     from episia import epi
     print(epi)
-    print(f"Episia version: {epi.__version__}")
+    import episia
+    print(f"Episia version: {episia.__version__}")

@@ -16,11 +16,11 @@ raise ValueError immediately at construction time.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
-
+from typing import Any, Dict, List, Tuple
 
 
 # Base
+
 
 @dataclass
 class ModelParameters:
@@ -33,16 +33,17 @@ class ModelParameters:
         E0:      Initial number of exposed (used by SEIR/SEIRD).
         R0_init: Initial recovered (default 0).
         D0:      Initial dead (used by SEIRD, default 0).
-        t_span:  (t_start, t_end) in days.
+        t_span:  (t_start, t_end) in days (default 0 to 365).
         dt:      Output time step in days (informational only).
     """
-    N:       int
-    I0:      float
-    E0:      float   = 0.0
-    R0_init: float   = 0.0
-    D0:      float   = 0.0
-    t_span:  Tuple[float, float] = (0.0, 160.0)
-    dt:      float   = 1.0
+
+    N: int
+    I0: float
+    E0: float = 0.0
+    R0_init: float = 0.0
+    D0: float = 0.0
+    t_span: Tuple[float, float] = (0.0, 365.0)
+    dt: float = 1.0
 
     def __post_init__(self) -> None:
         if self.N <= 0:
@@ -57,9 +58,7 @@ class ModelParameters:
                 f"exceeds N ({self.N})."
             )
         if self.t_span[0] >= self.t_span[1]:
-            raise ValueError(
-                f"t_span[0] must be < t_span[1], got {self.t_span}."
-            )
+            raise ValueError(f"t_span[0] must be < t_span[1], got {self.t_span}.")
 
     @property
     def S0(self) -> float:
@@ -68,18 +67,18 @@ class ModelParameters:
 
     def to_dict(self) -> Dict[str, Any]:
         return {
-            "N":       self.N,
-            "I0":      self.I0,
-            "E0":      self.E0,
+            "N": self.N,
+            "I0": self.I0,
+            "E0": self.E0,
             "R0_init": self.R0_init,
-            "D0":      self.D0,
-            "t_span":  list(self.t_span),
-            "dt":      self.dt,
+            "D0": self.D0,
+            "t_span": list(self.t_span),
+            "dt": self.dt,
         }
 
 
-
 # SIR
+
 
 @dataclass
 class SIRParameters(ModelParameters):
@@ -94,7 +93,8 @@ class SIRParameters(ModelParameters):
         r0    = beta / gamma
         t_inf = 1 / gamma  (mean infectious period)
     """
-    beta:  float = 0.3
+
+    beta: float = 0.3
     gamma: float = 0.1
 
     def __post_init__(self) -> None:
@@ -120,8 +120,8 @@ class SIRParameters(ModelParameters):
         return d
 
 
-
 # SEIR
+
 
 @dataclass
 class SEIRParameters(ModelParameters):
@@ -139,14 +139,18 @@ class SEIRParameters(ModelParameters):
         t_inc    = 1 / sigma
         t_inf    = 1 / gamma
     """
-    beta:  float = 0.3
+
+    beta: float = 0.3
     sigma: float = 0.2
     gamma: float = 0.1
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        for name, val in [("beta", self.beta), ("sigma", self.sigma),
-                          ("gamma", self.gamma)]:
+        for name, val in [
+            ("beta", self.beta),
+            ("sigma", self.sigma),
+            ("gamma", self.gamma),
+        ]:
             if val <= 0:
                 raise ValueError(f"{name} must be > 0, got {val}.")
 
@@ -167,17 +171,19 @@ class SEIRParameters(ModelParameters):
 
     def to_dict(self) -> Dict[str, Any]:
         d = super().to_dict()
-        d.update({
-            "beta":  self.beta,
-            "sigma": self.sigma,
-            "gamma": self.gamma,
-            "r0":    self.r0,
-        })
+        d.update(
+            {
+                "beta": self.beta,
+                "sigma": self.sigma,
+                "gamma": self.gamma,
+                "r0": self.r0,
+            }
+        )
         return d
 
 
-
 # SEIRD
+
 
 @dataclass
 class SEIRDParameters(ModelParameters):
@@ -194,15 +200,19 @@ class SEIRDParameters(ModelParameters):
         r0  = beta / (gamma + mu)
         cfr = mu / (gamma + mu)   (case fatality ratio)
     """
-    beta:  float = 0.3
+
+    beta: float = 0.3
     sigma: float = 0.2
     gamma: float = 0.09
-    mu:    float = 0.01
+    mu: float = 0.01
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        for name, val in [("beta", self.beta), ("sigma", self.sigma),
-                          ("gamma", self.gamma)]:
+        for name, val in [
+            ("beta", self.beta),
+            ("sigma", self.sigma),
+            ("gamma", self.gamma),
+        ]:
             if val <= 0:
                 raise ValueError(f"{name} must be > 0, got {val}.")
         if self.mu < 0:
@@ -228,19 +238,21 @@ class SEIRDParameters(ModelParameters):
 
     def to_dict(self) -> Dict[str, Any]:
         d = super().to_dict()
-        d.update({
-            "beta":  self.beta,
-            "sigma": self.sigma,
-            "gamma": self.gamma,
-            "mu":    self.mu,
-            "r0":    self.r0,
-            "cfr":   self.cfr,
-        })
+        d.update(
+            {
+                "beta": self.beta,
+                "sigma": self.sigma,
+                "gamma": self.gamma,
+                "mu": self.mu,
+                "r0": self.r0,
+                "cfr": self.cfr,
+            }
+        )
         return d
 
 
-
 # ScenarioSet
+
 
 @dataclass
 class ScenarioSet:
@@ -259,6 +271,7 @@ class ScenarioSet:
             ("50% reduction", intervention),
         ])
     """
+
     scenarios: List[Tuple[str, ModelParameters]] = field(default_factory=list)
 
     def add(self, label: str, params: ModelParameters) -> "ScenarioSet":
@@ -276,10 +289,7 @@ class ScenarioSet:
         return [label for label, _ in self.scenarios]
 
     def __repr__(self) -> str:
-        return (
-            f"ScenarioSet({len(self.scenarios)} scenarios: "
-            f"{self.labels()})"
-        )
+        return f"ScenarioSet({len(self.scenarios)} scenarios: " f"{self.labels()})"
 
 
 __all__ = [

@@ -35,7 +35,7 @@ Using the unified interface::
 
 Using result objects::
 
-    from episia.api.results import AssociationResult
+    from episia.api.results import AssociationResult, make_ci
 
     rr = AssociationResult(
         measure="risk_ratio",

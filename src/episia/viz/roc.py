@@ -10,15 +10,17 @@ Public functions
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 
 import numpy as np
 
 from .plotters import get_plotter, PlotConfig, AnimationConfig
+from .plotters.base_plotter import AnimationType
 from .themes.registry import get_palette
 
 
 # plot_roc
+
 
 def plot_roc(
     result: Any,
@@ -26,7 +28,7 @@ def plot_roc(
     title: str = "ROC Curve",
     animate: bool = False,
     backend: str = "plotly",
-    theme: str = "scientific",
+    theme: Optional[str] = None,
     config: Optional[PlotConfig] = None,
 ) -> Any:
     """
@@ -55,14 +57,12 @@ def plot_roc(
         anim = (
             AnimationConfig(
                 enabled=True,
-                anim_type=__import__(
-                    "episia_main.viz.plotters.base_plotter",
-                    fromlist=["AnimationType"]
-                ).AnimationType.CONTINUOUS,
+                anim_type=AnimationType.CONTINUOUS,
                 duration_ms=3000,
                 frame_ms=40,
             )
-            if animate else AnimationConfig.default()
+            if animate
+            else AnimationConfig.default()
         )
         config = PlotConfig(
             title=title,
@@ -72,7 +72,9 @@ def plot_roc(
 
     return get_plotter(backend).plot_roc(result, config=config)
 
+
 # plot_roc_compare
+
 
 def plot_roc_compare(
     results: List[Any],
@@ -80,7 +82,7 @@ def plot_roc_compare(
     *,
     title: str = "ROC Curve Comparison",
     backend: str = "plotly",
-    theme: str = "scientific",
+    theme: Optional[str] = None,
     config: Optional[PlotConfig] = None,
 ) -> Any:
     """
@@ -108,7 +110,7 @@ def plot_roc_compare(
         raise ValueError("results list is empty.")
 
     labels = labels or [f"Model {i+1}" for i in range(len(results))]
-    pal    = get_palette(theme)
+    pal = get_palette(theme)
 
     if config is None:
         config = PlotConfig(title=title, theme=theme)
@@ -120,47 +122,65 @@ def plot_roc_compare(
         fig = go.Figure()
 
         # Reference diagonal
-        fig.add_trace(go.Scatter(
-            x=[0, 1], y=[0, 1],
-            mode="lines",
-            line=dict(color="#aaaaaa", width=1, dash="dot"),
-            showlegend=False, hoverinfo="skip",
-        ))
+        fig.add_trace(
+            go.Scatter(
+                x=[0, 1],
+                y=[0, 1],
+                mode="lines",
+                line=dict(color="#aaaaaa", width=1, dash="dot"),
+                showlegend=False,
+                hoverinfo="skip",
+            )
+        )
 
         for i, (res, label) in enumerate(zip(results, labels)):
-            fig.add_trace(go.Scatter(
-                x=list(res.fpr), y=list(res.tpr),
-                mode="lines",
-                name=f"{label} (AUC={res.auc:.3f})",
-                line=dict(color=pal[i % len(pal)], width=2.2),
-            ))
+            fig.add_trace(
+                go.Scatter(
+                    x=list(res.fpr),
+                    y=list(res.tpr),
+                    mode="lines",
+                    name=f"{label} (AUC={res.auc:.3f})",
+                    line=dict(color=pal[i % len(pal)], width=2.2),
+                )
+            )
 
-        fig.update_layout(_layout(
-            config,
-            xaxis=dict(title="False Positive Rate", range=[0, 1],
-                       showgrid=config.show_grid),
-            yaxis=dict(title="True Positive Rate", range=[0, 1.02],
-                       showgrid=config.show_grid),
-        ))
+        fig.update_layout(
+            _layout(
+                config,
+                xaxis=dict(
+                    title="False Positive Rate", range=[0, 1], showgrid=config.show_grid
+                ),
+                yaxis=dict(
+                    title="True Positive Rate",
+                    range=[0, 1.02],
+                    showgrid=config.show_grid,
+                ),
+            )
+        )
         return fig
 
     else:
         import matplotlib.pyplot as plt
         from .themes.registry import apply_mpl_theme
+
         apply_mpl_theme(theme)
 
         size = min(config.width, config.height) / 100
         fig, ax = plt.subplots(figsize=(size, size), facecolor="white")
 
-        ax.plot([0, 1], [0, 1], color="#aaaaaa", linewidth=1,
-                linestyle="--", label="Random")
+        ax.plot(
+            [0, 1], [0, 1], color="#aaaaaa", linewidth=1, linestyle="--", label="Random"
+        )
 
         for i, (res, label) in enumerate(zip(results, labels)):
-            ax.fill_between(res.fpr, res.tpr, alpha=0.05,
-                            color=pal[i % len(pal)])
-            ax.plot(res.fpr, res.tpr,
-                    color=pal[i % len(pal)], linewidth=2.2,
-                    label=f"{label} (AUC={res.auc:.3f})")
+            ax.fill_between(res.fpr, res.tpr, alpha=0.05, color=pal[i % len(pal)])
+            ax.plot(
+                res.fpr,
+                res.tpr,
+                color=pal[i % len(pal)],
+                linewidth=2.2,
+                label=f"{label} (AUC={res.auc:.3f})",
+            )
 
         ax.set_xlim(0, 1)
         ax.set_ylim(0, 1.02)
@@ -172,7 +192,9 @@ def plot_roc_compare(
         fig.tight_layout()
         return fig
 
+
 # plot_precision_recall
+
 
 def plot_precision_recall(
     y_true: Any,
@@ -181,7 +203,7 @@ def plot_precision_recall(
     label: str = "Model",
     title: str = "Precision-Recall Curve",
     backend: str = "plotly",
-    theme: str = "scientific",
+    theme: Optional[str] = None,
     config: Optional[PlotConfig] = None,
 ) -> Any:
     """
@@ -203,7 +225,7 @@ def plot_precision_recall(
     """
     from sklearn.metrics import precision_recall_curve, average_precision_score
 
-    y_true  = np.asarray(y_true)
+    y_true = np.asarray(y_true)
     y_score = np.asarray(y_score)
 
     precision, recall, _ = precision_recall_curve(y_true, y_score)
@@ -222,62 +244,96 @@ def plot_precision_recall(
         fig = go.Figure()
 
         # Baseline
-        fig.add_trace(go.Scatter(
-            x=[0, 1], y=[baseline, baseline],
-            mode="lines",
-            line=dict(color="#aaaaaa", width=1, dash="dot"),
-            showlegend=False, hoverinfo="skip",
-        ))
+        fig.add_trace(
+            go.Scatter(
+                x=[0, 1],
+                y=[baseline, baseline],
+                mode="lines",
+                line=dict(color="#aaaaaa", width=1, dash="dot"),
+                showlegend=False,
+                hoverinfo="skip",
+            )
+        )
 
-        fig.add_trace(go.Scatter(
-            x=list(recall), y=list(precision),
-            mode="lines",
-            fill="tozeroy",
-            fillcolor=f"rgba({_hex_to_rgb(pal[0])},0.08)",
-            line=dict(color=pal[0], width=2.5),
-            name=f"{label} (AP={ap:.3f})",
-        ))
+        fig.add_trace(
+            go.Scatter(
+                x=list(recall),
+                y=list(precision),
+                mode="lines",
+                fill="tozeroy",
+                fillcolor=f"rgba({_hex_to_rgb(pal[0])},0.08)",
+                line=dict(color=pal[0], width=2.5),
+                name=f"{label} (AP={ap:.3f})",
+            )
+        )
 
-        fig.update_layout(_layout(
-            config,
-            xaxis=dict(title="Recall", range=[0, 1], showgrid=config.show_grid),
-            yaxis=dict(title="Precision", range=[0, 1.02],
-                       showgrid=config.show_grid),
-            annotations=[dict(
-                x=0.97, y=0.05, xref="paper", yref="paper",
-                text=f"AP = {ap:.3f}",
-                showarrow=False,
-                font=dict(size=config.font_size + 1),
-                bgcolor="rgba(255,255,255,0.8)",
-                bordercolor="#cccccc", borderwidth=1, align="right",
-            )],
-        ))
+        fig.update_layout(
+            _layout(
+                config,
+                xaxis=dict(title="Recall", range=[0, 1], showgrid=config.show_grid),
+                yaxis=dict(
+                    title="Precision", range=[0, 1.02], showgrid=config.show_grid
+                ),
+                annotations=[
+                    dict(
+                        x=0.97,
+                        y=0.05,
+                        xref="paper",
+                        yref="paper",
+                        text=f"AP = {ap:.3f}",
+                        showarrow=False,
+                        font=dict(size=config.font_size + 1),
+                        bgcolor="rgba(255,255,255,0.8)",
+                        bordercolor="#cccccc",
+                        borderwidth=1,
+                        align="right",
+                    )
+                ],
+            )
+        )
         return fig
 
     else:
         import matplotlib.pyplot as plt
         from .themes.registry import apply_mpl_theme
+
         apply_mpl_theme(theme)
 
         fig, ax = plt.subplots(
             figsize=(config.width / 100, config.height / 100),
             facecolor="white",
         )
-        ax.axhline(baseline, color="#aaaaaa", linewidth=1, linestyle="--",
-                   label="Baseline")
+        ax.axhline(
+            baseline, color="#aaaaaa", linewidth=1, linestyle="--", label="Baseline"
+        )
         ax.fill_between(recall, precision, alpha=0.08, color=pal[0])
-        ax.plot(recall, precision, color=pal[0], linewidth=2.5,
-                label=f"{label} (AP={ap:.3f})")
+        ax.plot(
+            recall,
+            precision,
+            color=pal[0],
+            linewidth=2.5,
+            label=f"{label} (AP={ap:.3f})",
+        )
 
-        ax.text(0.97, 0.05, f"AP = {ap:.3f}",
-                transform=ax.transAxes, ha="right", va="bottom",
-                fontsize=config.font_size - 1,
-                bbox=dict(boxstyle="round,pad=0.3", facecolor="white",
-                          edgecolor="#cccccc", alpha=0.8))
+        ax.text(
+            0.97,
+            0.05,
+            f"AP = {ap:.3f}",
+            transform=ax.transAxes,
+            ha="right",
+            va="bottom",
+            fontsize=config.font_size - 1,
+            bbox=dict(
+                boxstyle="round,pad=0.3",
+                facecolor="white",
+                edgecolor="#cccccc",
+                alpha=0.8,
+            ),
+        )
 
         ax.set_xlim(0, 1)
         ax.set_ylim(0, 1.05)
-        ax.set_xlabel("Recall",    fontsize=config.font_size)
+        ax.set_xlabel("Recall", fontsize=config.font_size)
         ax.set_ylabel("Precision", fontsize=config.font_size)
         ax.set_title(title, fontsize=config.font_size + 2, fontweight="bold")
         ax.legend(fontsize=config.font_size - 1)
@@ -287,7 +343,7 @@ def plot_precision_recall(
 
 def _hex_to_rgb(h: str) -> str:
     h = h.lstrip("#")
-    return f"{int(h[0:2],16)},{int(h[2:4],16)},{int(h[4:6],16)}"
+    return f"{int(h[0:2], 16)},{int(h[2:4], 16)},{int(h[4:6], 16)}"
 
 
 __all__ = ["plot_roc", "plot_roc_compare", "plot_precision_recall"]

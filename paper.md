@@ -18,7 +18,7 @@ authors:
 affiliations:
   - name: Independent Researcher, Burkina Faso
     index: 1
-  - name: xcept-health, Burkina Faso
+  - name: Xcept-Health, Ouagadougou, Burkina Faso
     index: 2
 
 date: 2026-03-19
@@ -31,7 +31,7 @@ bibliography: paper.bib
 Episia is an open-source Python library designed for public health researchers, field epidemiologists, and biostatisticians working in resource-limited settings. It provides a unified and validated toolkit for
 epidemiology and biostatistics. It incorporates compartmental epidemic models (SIR, SEIR, SEIRD), classical biostatistical analyses (risk ratio, odds ratio, diagnostic test evaluation, ROC analysis, sample size calculation), surveillance data processing, automated report generation, and native integration with the DHIS2 health information platform used throughout sub-Saharan Africa.
 
-Episia is the first Python library to bring these features together within a single, consistent API, validated against OpenEpi [@openepi], the gold standard implementation in field epidemiology. All essential statistical functions have been compared to OpenEpi on standard datasets, with agreement achieved across 45 independent test cases. Requiring no cloud dependencies, it is designed to operate 100% offline and to function in district hospitals, field missions, and low-connectivity environments characteristic of African healthcare systems.
+Episia brings these features together within a single, consistent API. Its statistical results are checked against independent implementations (statsmodels, SciPy and R) by reference tests that run on every commit. Nothing is downloaded at runtime and reports are self-contained, so it works offline (apart from fetching data with the optional DHIS2 client) in district hospitals, field missions and low-connectivity settings.
 
 
 # Statement of Need
@@ -52,6 +52,7 @@ EpiEstim [@cori2013], which provides a principle-based estimate of R(t), but is 
 EpiModel[@jenness2018], which supports network-based stochastic models in R.
 PyMC [@salvatier2016] and Stan [@carpenter2017], which enable Bayesian inference on epidemics, but require in-depth statistical expertise and are not designed for use in the field.
 OpenEpi [@openepi], which is an online calculator widely used in epidemiology training but cannot be integrated into program workflows.
+statsmodels [@statsmodels], whose contingency-table module computes 2x2 measures and Mantel-Haenszel estimates, and zEpid [@zepid], a Python package for epidemiological measures; neither provides compartmental models, surveillance alerts, DHIS2 import or reports.
 
 Other examples include Python-based compartmental model libraries (EpiPy, PyEpiLib), which implement basic models based on ordinary differential equations (ODEs) but do not support calibration, sensitivity analysis using the Monte Carlo method, or multimodal results. None of the aforementioned tools, although effective and widely used, support surveillance alert detection, integration with DHIS2, or automated report generation.
 
@@ -83,38 +84,39 @@ Episia is structured as a modular Python package with eight functional subsystem
 
 ## Validation
 
-Each major statistical function in the episia.stats module has been systematically validated by comparison with OpenEpi [@openepi]. A dedicated test notebook faithfully reproduces OpenEpi’s 14 calculation modules. All 45 checks performed were successfully validated, with systematic numerical agreement to at least three decimal places.
-For the sake of transparency and to ensure reproducibility, the complete validation notebook is available in the repository at:
-examples/episia_vs_openepi.ipynb.
+Episia's statistical results are compared with independent implementations, never with Episia's own output: 2x2 measures with their intervals and p-values, proportion intervals (five methods), likelihood-ratio intervals, Mantel-Haenszel estimates and tests, and logistic regression with statsmodels [@statsmodels] and SciPy; the exact odds-ratio interval with R's `fisher.test`; the SIR final size with its analytic solution and SEIR trajectories with SciPy's ODE solver. These comparisons run on every commit (`tests/unit/test_reference_values.py`) and are shown in `examples/validation.ipynb`. For the classical measures Episia uses the same methods as OpenEpi [@openepi] (Katz, Woolf, Wilson, Clopper-Pearson, Mantel-Haenszel).
 
 ## Testing
 
-The library includes 1,497 automated tests achieving 84% code coverage, implemented using pytest. Tests cover all modules, including simulator-based tests for the DHIS2 client that run without a live server. The test suite runs on Python 3.9–3.12 and is executed on every commit via GitHub Actions.
+The library includes more than 1,700 automated tests (pytest), including the reference tests above and the examples in the docstrings, with simulator-based tests for the DHIS2 client that run without a live server. They run on Python 3.10 to 3.14, and with the oldest supported dependency versions, on every commit via GitHub Actions.
 
 ## Example Usage
 
 ```python
 from episia import epi
 
-# SEIR epidemic model Burkina Faso, bacterial meningitis
-result = epi.seir(N=22_100_000, I0=10, E0=50,
+# SEIR epidemic model, population of one million
+result = epi.seir(N=1_000_000, I0=10, E0=50,
                   beta=0.35, sigma=1/5.2, gamma=1/14).run()
 print(result)
 # SEIR Model  R0: 4.90  Peak: 331,751 at t=84.5  Final size: 99.2%
 
-# Vaccine efficacy from cohort study (validated against OpenEpi)
-rr = epi.risk_ratio(a=12, b=2988, c=87, d=2913)
+# Vaccine efficacy from a cohort: 12 cases among 3,000 vaccinated,
+# 87 among 3,000 unvaccinated. Episia's 2x2 layout:
+# a = exposed (vaccinated) cases, b = unexposed cases,
+# c = exposed non-cases, d = unexposed non-cases
+rr = epi.risk_ratio(a=12, b=87, c=2988, d=2913)
 ve = (1 - rr.estimate) * 100
-print(f"Vaccine Efficacy: {ve:.1f}%  [{(1-rr.ci_upper)*100:.1f}%–{(1-rr.ci_lower)*100:.1f}%]")
-# Vaccine Efficacy: 76.7%  [60.3%–86.3%]
+print(f"Vaccine efficacy: {ve:.1f}% [{(1-rr.ci_upper)*100:.1f}%-{(1-rr.ci_lower)*100:.1f}%]")
+# Vaccine efficacy: 86.2% [74.8%-92.4%]
 
 # DHIS2 surveillance data
 from episia.dhis2 import DHIS2Client
 from episia.data.surveillance import AlertEngine
 client = DHIS2Client(url="https://dhis2.sante.gov.bf",
                      username="admin", password="***")
-ds = client.to_dataset(data_element="meningite_cases",
-                       period="LAST_52_WEEKS", org_unit="LEVEL-3")
+ds = client.to_dataset(data_element="<data element UID>",
+                       period="LAST_52_WEEKS", org_unit="<org unit UID>")
 alerts = AlertEngine(ds).run(threshold=15, zscore_threshold=2.0)
 
 # Automated HTML report
@@ -127,13 +129,13 @@ report.save_html("rapport.html")
 
 Episia was developed at Xcept-Health to address concrete analytical needs encountered in public health practice in Burkina Faso. Its main research applications include:
 
-**Outbreak Response.** The `SurveillanceDataset` and `AlertEngine` components implement the WHO’s “meningitis belt” detection algorithm [@who2014], enabling the automated identification of epidemic weeks based on weekly case reports from DHIS2. The SEIR and SEIRD models with uncertainty quantification enable rapid projection of epidemic trajectories and intervention scenarios.
+**Outbreak Response.** The `SurveillanceDataset` and `AlertEngine` components flag weeks above a user-defined case threshold, a z-score or the historical endemic channel, from weekly case reports imported from DHIS2. The WHO meningitis-belt alert and epidemic thresholds [@who1998] are weekly attack rates per 100,000 population; they can be applied by converting them to case counts for a district's population. The SEIR and SEIRD models with uncertainty quantification enable rapid projection of epidemic trajectories and intervention scenarios.
 
-**Vaccine programme evaluation.** Validated biostatistical methods (risk ratio, Mantel-Haenszel stratified odds ratio, logistic regression) enable the evaluation of post-campaign efficacy of vaccines such as MenAfriVac [@laforce2009], the meningococcal conjugate vaccine deployed in the Sahel region since 2010.
+**Vaccine programme evaluation.** Validated biostatistical methods (risk ratio, Mantel-Haenszel stratified odds ratio, logistic regression) enable the evaluation of post-campaign efficacy of vaccines such as MenAfriVac [@laforce2007], the meningococcal conjugate vaccine deployed in the Sahel region since 2010.
 
 **Diagnostic test assessment.** The `diagnostic_test_2x2`, `roc_analysis`, and `predictive_values_from_sens_spec` functions support evaluation of point-of-care diagnostics (malaria RDTs, COVID-19 antigen tests) at variable field prevalences, supporting district-level procurement decisions.
 
-**Training and capacity building.** Episia's unified API and included demo notebook (`examples/episia_demo.ipynb`) are designed for use in epidemiology training programmes at African schools of public health providing validated calculations and interactive visualizations without proprietary software requirements.
+**Training and capacity building.** Episia's unified API, documentation quickstart and validation notebook (`examples/validation.ipynb`) are designed for use in epidemiology training programmes at African schools of public health providing validated calculations and interactive visualizations without proprietary software requirements.
 
 The library is published on PyPI (`pip install episia`) and maintained on [github.com/Xcept-Health/episia](https://github.com/Xcept-Health/episia) under the MIT license. The documentation and validation notebook are available at [xcept-health.github.io/episia](https://xcept-health.github.io/episia).
 

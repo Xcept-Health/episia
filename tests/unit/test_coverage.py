@@ -239,7 +239,9 @@ class TestStratifiedByVariable:
         from episia.stats.stratified import test_effect_modification
         st = stratified_by_variable(stratified_df,'exposure','outcome','age_group')
         r = test_effect_modification(st)
-        assert isinstance(r, dict) and 0 <= r['p_value'] <= 1
+        # Each stratum here has only cases or only non-cases, so the
+        # stratum odds ratios are undefined and the test is not computable.
+        assert isinstance(r, dict) and np.isnan(r['p_value'])
 
 
 #  models/sensitivity 

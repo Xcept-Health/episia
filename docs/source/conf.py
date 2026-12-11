@@ -2,8 +2,11 @@
 
 project = "Episia"
 author = "Fildouindé Ariel Shadrac OUEDRAOGO"
-release = "0.1.3"
-version = "0.1.3"
+# Single source of truth: the installed package (ReadTheDocs installs it)
+from importlib.metadata import version as _pkg_version
+
+release = _pkg_version("episia")
+version = release
 
 # Theme
 html_theme = "pydata_sphinx_theme"

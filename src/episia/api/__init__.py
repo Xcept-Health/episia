@@ -9,7 +9,7 @@ Modules
 """
 
 from .reporting import EpiReport, report_from_result, report_from_model
-from .results   import (
+from .results import (
     EpiResult,
     ConfidenceInterval,
     AssociationResult,

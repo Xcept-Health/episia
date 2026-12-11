@@ -62,3 +62,28 @@ We love pull requests (PRs)! Here’s how to proceed:
    ```bash
    git clone https://github.com/your-username/episia.git
    cd episia
+   ```
+
+2. **Install in editable mode with the development tools** (Python 3.10 or later):
+   ```bash
+   pip install -e ".[dev]"
+   ```
+
+3. **Run the tests and the docstring examples**:
+   ```bash
+   pytest tests
+   pytest --doctest-modules src/episia
+   ```
+
+4. **Format and lint** before opening a pull request:
+   ```bash
+   black src/episia tests
+   flake8 src/episia --max-line-length=120 --extend-ignore=E203,W503
+   ```
+
+## Numerical changes
+
+Any new or changed statistical result needs a test in
+`tests/unit/test_reference_values.py` that compares it with an independent
+implementation (statsmodels, SciPy, R) or a closed-form value, never with
+Episia's own output.

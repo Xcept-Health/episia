@@ -58,8 +58,7 @@ def solve_model(
     y0 = np.asarray(y0, dtype=float)
     N0 = y0.sum()
 
-    sol = _integrate(derivatives, y0, t_span, t_eval, method, rtol, atol,
-                     max_step)
+    sol = _integrate(derivatives, y0, t_span, t_eval, method, rtol, atol, max_step)
 
     # Population conservation check
     if check_conservation and N0 > 0:
@@ -77,14 +76,22 @@ def solve_model(
     return sol.t, solution
 
 
-
 # Internal helpers
 
+
 def _integrate(
-    f, y0, t_span, t_eval, method, rtol, atol, max_step,
+    f,
+    y0,
+    t_span,
+    t_eval,
+    method,
+    rtol,
+    atol,
+    max_step,
 ):
     """Run solve_ivp with automatic stiff fallback."""
     from scipy.integrate import solve_ivp  # lazy — avoids 1s startup cost
+
     sol = solve_ivp(
         f,
         t_span,

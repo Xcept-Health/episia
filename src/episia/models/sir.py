@@ -48,9 +48,7 @@ class SIRModel(CompartmentalModel):
 
     def __init__(self, parameters: SIRParameters):
         if not isinstance(parameters, SIRParameters):
-            raise TypeError(
-                f"Expected SIRParameters, got {type(parameters).__name__}."
-            )
+            raise TypeError(f"Expected SIRParameters, got {type(parameters).__name__}.")
         super().__init__(parameters)
 
     @property
@@ -63,15 +61,15 @@ class SIRModel(CompartmentalModel):
 
     def _derivatives(self, t: float, y: np.ndarray) -> np.ndarray:
         S, I, R = y
-        N       = float(self.parameters.N)
-        beta    = self.parameters.beta
-        gamma   = self.parameters.gamma
+        N = float(self.parameters.N)
+        beta = self.parameters.beta
+        gamma = self.parameters.gamma
 
         force_of_infection = beta * S * I / N
 
         dS = -force_of_infection
-        dI =  force_of_infection - gamma * I
-        dR =  gamma * I
+        dI = force_of_infection - gamma * I
+        dR = gamma * I
 
         return np.array([dS, dI, dR])
 
@@ -81,26 +79,27 @@ class SIRModel(CompartmentalModel):
         solution: np.ndarray,
     ) -> Dict[str, Any]:
         S, I, R = solution
-        N = float(self.parameters.N)
         p = self.parameters
 
         # Peak
-        peak_idx      = int(np.argmax(I))
+        peak_idx = int(np.argmax(I))
         peak_infected = float(I[peak_idx])
-        peak_time     = float(t[peak_idx])
+        peak_time = float(t[peak_idx])
 
-        # Final size (fraction of population ever infected)
-        final_size = float(R[-1]) / N
+        # Final size: fraction of the population infected at any time up to
+        # the end of the run (people still infectious included)
+        final_size = self._ever_infected_fraction(S)
 
         # Herd immunity threshold
         from .solver import estimate_herd_immunity
+
         hit = estimate_herd_immunity(p.r0)
 
         return {
-            "r0":            p.r0,
+            "r0": p.r0,
             "peak_infected": peak_infected,
-            "peak_time":     peak_time,
-            "final_size":    final_size,
+            "peak_time": peak_time,
+            "final_size": final_size,
             "herd_immunity_threshold": hit,
         }
 

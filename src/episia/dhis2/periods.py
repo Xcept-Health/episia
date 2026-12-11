@@ -4,6 +4,7 @@ episia.dhis2.periods - DHIS2 period utilities.
 Provides helpers to build period strings compatible with the DHIS2
 analytics API.
 """
+
 from __future__ import annotations
 
 import re
@@ -57,8 +58,8 @@ def period_range(start: str, end: str) -> str:
 
 # Internal helpers
 
-_MONTHLY_RE   = re.compile(r"^(\d{4})(0[1-9]|1[0-2])$")
-_WEEKLY_RE    = re.compile(r"^(\d{4})W(\d{1,2})$")
+_MONTHLY_RE = re.compile(r"^(\d{4})(0[1-9]|1[0-2])$")
+_WEEKLY_RE = re.compile(r"^(\d{4})W(\d{1,2})$")
 _QUARTERLY_RE = re.compile(r"^(\d{4})Q([1-4])$")
 
 
@@ -78,7 +79,7 @@ def _detect_format(period: str) -> str:
 
 def _generate_periods(start: str, end: str) -> List[str]:
     fmt_start = _detect_format(start)
-    fmt_end   = _detect_format(end)
+    fmt_end = _detect_format(end)
 
     if fmt_start != fmt_end:
         raise ValueError(
@@ -95,7 +96,7 @@ def _generate_periods(start: str, end: str) -> List[str]:
 
 def _monthly_range(start: str, end: str) -> List[str]:
     sy, sm = int(start[:4]), int(start[4:])
-    ey, em = int(end[:4]),   int(end[4:])
+    ey, em = int(end[:4]), int(end[4:])
 
     if (sy, sm) > (ey, em):
         raise ValueError(f"start '{start}' is after end '{end}'.")
@@ -161,7 +162,7 @@ def _weekly_range(start: str, end: str) -> List[str]:
 
 def _quarterly_range(start: str, end: str) -> List[str]:
     sy, sq = int(start[:4]), int(start[5])
-    ey, eq = int(end[:4]),   int(end[5])
+    ey, eq = int(end[:4]), int(end[5])
 
     if (sy, sq) > (ey, eq):
         raise ValueError(f"start '{start}' is after end '{end}'.")

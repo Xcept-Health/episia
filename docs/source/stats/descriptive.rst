@@ -105,6 +105,10 @@ sick during this outbreak?".
 
 Median with confidence interval::
 
+    import numpy as np
+    from episia.stats.descriptive import median_ci
+
+    data = np.array([3, 5, 2, 8, 6, 4, 7, 5, 9, 4, 6, 5])
     median_result = median_ci(data, method='exact')
     print(f"Median: {median_result['median']:.1f} "
           f"({median_result['ci_lower']:.1f}-{median_result['ci_upper']:.1f})")

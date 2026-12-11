@@ -64,6 +64,7 @@ def save_html(
 
     return path
 
+
 def to_react_props(fig: Any) -> Dict[str, Any]:
     """
     Serialize a Plotly figure into props for react-plotly.js <Plot />.
@@ -87,14 +88,15 @@ def to_react_props(fig: Any) -> Dict[str, Any]:
     """
     fig_dict = json.loads(fig.to_json())
     return {
-        "data":   fig_dict.get("data", []),
+        "data": fig_dict.get("data", []),
         "layout": fig_dict.get("layout", {}),
         "config": {
-            "responsive":   True,
-            "displaylogo":  False,
+            "responsive": True,
+            "displaylogo": False,
             "modeBarButtonsToRemove": ["sendDataToCloud", "lasso2d"],
         },
     }
+
 
 def to_json(fig: Any, indent: Optional[int] = None) -> str:
     """

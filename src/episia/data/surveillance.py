@@ -21,13 +21,14 @@ Public functions
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 
 # SurveillanceDataset
+
 
 class SurveillanceDataset:
     """
@@ -55,28 +56,33 @@ class SurveillanceDataset:
         alerts = ds.alert_engine().run()
     """
 
-    def __init__(self, df, *, date_col: str = "date",
-                 cases_col: str = "cases", deaths_col: Optional[str] = None,
-                 district_col: Optional[str] = None,
-                 disease_col: Optional[str] = None,
-                 population_col: Optional[str] = None):
+    def __init__(
+        self,
+        df,
+        *,
+        date_col: str = "date",
+        cases_col: str = "cases",
+        deaths_col: Optional[str] = None,
+        district_col: Optional[str] = None,
+        disease_col: Optional[str] = None,
+        population_col: Optional[str] = None,
+    ):
         try:
             import pandas as pd
         except ImportError:
             raise ImportError("pandas is required. pip install pandas")
 
-        self._df          = df.copy()
-        self.date_col     = date_col
-        self.cases_col    = cases_col
-        self.deaths_col   = deaths_col
+        self._df = df.copy()
+        self.date_col = date_col
+        self.cases_col = cases_col
+        self.deaths_col = deaths_col
         self.district_col = district_col
-        self.disease_col  = disease_col
+        self.disease_col = disease_col
         self.population_col = population_col
 
         # Ensure date column is datetime
         if date_col in self._df.columns:
-            self._df[date_col] = pd.to_datetime(self._df[date_col],
-                                                 errors="coerce")
+            self._df[date_col] = pd.to_datetime(self._df[date_col], errors="coerce")
 
     #  Constructors
 
@@ -109,10 +115,17 @@ class SurveillanceDataset:
             SurveillanceDataset.
         """
         import pandas as pd
+
         df = pd.read_csv(path, **read_kwargs)
-        return cls(df, date_col=date_col, cases_col=cases_col,
-                   deaths_col=deaths_col, district_col=district_col,
-                   disease_col=disease_col, population_col=population_col)
+        return cls(
+            df,
+            date_col=date_col,
+            cases_col=cases_col,
+            deaths_col=deaths_col,
+            district_col=district_col,
+            disease_col=disease_col,
+            population_col=population_col,
+        )
 
     @classmethod
     def from_dict(
@@ -122,6 +135,7 @@ class SurveillanceDataset:
     ) -> "SurveillanceDataset":
         """Create from a plain dict of lists."""
         import pandas as pd
+
         return cls(pd.DataFrame(data), **kwargs)
 
     @classmethod
@@ -179,7 +193,7 @@ class SurveillanceDataset:
             return sorted(self._df[self.disease_col].dropna().unique().tolist())
         return []
 
-    #  Filtering 
+    #  Filtering
 
     def filter_district(self, district: str) -> "SurveillanceDataset":
         """Return a new dataset filtered to a single district."""
@@ -187,9 +201,12 @@ class SurveillanceDataset:
             raise ValueError("No district_col defined.")
         mask = self._df[self.district_col] == district
         return SurveillanceDataset(
-            self._df[mask], date_col=self.date_col,
-            cases_col=self.cases_col, deaths_col=self.deaths_col,
-            district_col=self.district_col, disease_col=self.disease_col,
+            self._df[mask],
+            date_col=self.date_col,
+            cases_col=self.cases_col,
+            deaths_col=self.deaths_col,
+            district_col=self.district_col,
+            disease_col=self.disease_col,
             population_col=self.population_col,
         )
 
@@ -199,29 +216,35 @@ class SurveillanceDataset:
             raise ValueError("No disease_col defined.")
         mask = self._df[self.disease_col] == disease
         return SurveillanceDataset(
-            self._df[mask], date_col=self.date_col,
-            cases_col=self.cases_col, deaths_col=self.deaths_col,
-            district_col=self.district_col, disease_col=self.disease_col,
+            self._df[mask],
+            date_col=self.date_col,
+            cases_col=self.cases_col,
+            deaths_col=self.deaths_col,
+            district_col=self.district_col,
+            disease_col=self.disease_col,
             population_col=self.population_col,
         )
 
-    def filter_date(self, start: Any = None,
-                    end: Any = None) -> "SurveillanceDataset":
+    def filter_date(self, start: Any = None, end: Any = None) -> "SurveillanceDataset":
         """Filter to a date range (inclusive)."""
         import pandas as pd
+
         df = self._df
         if start is not None:
             df = df[df[self.date_col] >= pd.to_datetime(start)]
         if end is not None:
             df = df[df[self.date_col] <= pd.to_datetime(end)]
         return SurveillanceDataset(
-            df, date_col=self.date_col, cases_col=self.cases_col,
-            deaths_col=self.deaths_col, district_col=self.district_col,
+            df,
+            date_col=self.date_col,
+            cases_col=self.cases_col,
+            deaths_col=self.deaths_col,
+            district_col=self.district_col,
             disease_col=self.disease_col,
             population_col=self.population_col,
         )
 
-    #  Aggregation 
+    #  Aggregation
 
     def aggregate(
         self,
@@ -238,11 +261,10 @@ class SurveillanceDataset:
         Returns:
             pandas DataFrame with aggregated counts.
         """
-        import pandas as pd
 
         df = self._df.copy()
         # Normalize freq alias for to_period compatibility
-        _freq_map = {'ME': 'M', 'QE': 'Q', 'YE': 'Y', 'h': 'H'}
+        _freq_map = {"ME": "M", "QE": "Q", "YE": "Y", "h": "H"}
         _p_freq = _freq_map.get(freq, freq)
         df["_period"] = df[self.date_col].dt.to_period(_p_freq).dt.start_time
 
@@ -256,8 +278,9 @@ class SurveillanceDataset:
         if group_by:
             keys += [c for c in group_by if c in df.columns]
 
-        result = (df.groupby(keys, as_index=False)
-                    .agg({c: agg_cols[c] for c in agg_cols if c != "_period"}))
+        result = df.groupby(keys, as_index=False).agg(
+            {c: agg_cols[c] for c in agg_cols if c != "_period"}
+        )
         result = result.rename(columns={"_period": "period"})
         return result.sort_values("period").reset_index(drop=True)
 
@@ -310,7 +333,8 @@ class SurveillanceDataset:
         """
         Compute the endemic channel (historical percentile envelope).
 
-        Groups by ISO week number across historical years.
+        Sums the cases of each ISO week of each year, then takes, for each
+        week number, the percentiles of those weekly totals across years.
         Returns the percentile bands used for alert zone classification.
 
         Args:
@@ -320,29 +344,32 @@ class SurveillanceDataset:
         Returns:
             Dict with keys: 'weeks', 'p_low', 'p_mid', 'p_high'.
         """
-        import pandas as pd
 
-        df = self._df.copy()
-        df["_year"] = df[self.date_col].dt.year
-        df["_week"] = df[self.date_col].dt.isocalendar().week.astype(int)
+        df = self._df[[self.date_col, self.cases_col]].copy()
+        iso = df[self.date_col].dt.isocalendar()
+        df["_year"] = iso.year.astype(int)
+        df["_week"] = iso.week.astype(int)
 
         if historical_years:
             df = df[df["_year"].isin(historical_years)]
 
-        grouped = df.groupby("_week")[self.cases_col]
-        p_low   = grouped.quantile(percentiles[0] / 100)
-        p_mid   = grouped.quantile(percentiles[1] / 100)
-        p_high  = grouped.quantile(percentiles[2] / 100)
+        # Percentiles are taken over the weekly totals of each year, not over
+        # the individual rows (daily records, districts...) of a week.
+        weekly = df.groupby(["_year", "_week"], as_index=False)[self.cases_col].sum()
+        grouped = weekly.groupby("_week")[self.cases_col]
+        p_low = grouped.quantile(percentiles[0] / 100)
+        p_mid = grouped.quantile(percentiles[1] / 100)
+        p_high = grouped.quantile(percentiles[2] / 100)
 
         return {
-            "weeks":  p_low.index.tolist(),
-            "p_low":  p_low.values,
-            "p_mid":  p_mid.values,
+            "weeks": p_low.index.tolist(),
+            "p_low": p_low.values,
+            "p_mid": p_mid.values,
             "p_high": p_high.values,
             "percentiles": percentiles,
         }
 
-    #  Export to Episia viz 
+    #  Export to Episia viz
 
     def to_timeseries_result(self):
         """
@@ -354,7 +381,7 @@ class SurveillanceDataset:
         from ..api.results import TimeSeriesResult
 
         agg = self.aggregate(freq="W")
-        times  = agg["period"].dt.strftime("%Y-W%W").values
+        times = agg["period"].dt.strftime("%Y-W%W").values
         values = agg[self.cases_col].values.astype(float)
 
         return TimeSeriesResult(times=times, values=values)
@@ -438,18 +465,15 @@ class SurveillanceDataset:
         if freq == "auto":
             freq = self._infer_freq(dates)
 
-        expected_index = pd.date_range(
-            start=dates.min(),
-            end=dates.max(),
-            freq=freq,
-        )
-
         # pd.date_range uses "ME"/"QE" (offset aliases, pandas >= 2.2) but
         # dt.to_period() needs the shorter "M"/"Q" period aliases.
         _period_freq = {
-            "ME": "M", "MS": "M",
-            "QE": "Q", "QS": "Q",
-            "W-SUN": "W", "W-MON": "W",
+            "ME": "M",
+            "MS": "M",
+            "QE": "Q",
+            "QS": "Q",
+            "W-SUN": "W",
+            "W-MON": "W",
         }.get(freq, freq)
 
         # Normalise to period strings for fair comparison.
@@ -468,13 +492,20 @@ class SurveillanceDataset:
             return str(period_obj)
 
         observed_periods = set(
-            [_to_dhis2_label(p, freq)
-             for p in dates.dt.to_period(_period_freq)]
+            [_to_dhis2_label(p, freq) for p in dates.dt.to_period(_period_freq)]
+        )
+        # Expected periods: every period from the first to the last one
+        # observed. Built from periods rather than dates, so the last period
+        # is kept when dates mark the start of each period.
+        expected_index = pd.period_range(
+            start=dates.min().to_period(_period_freq),
+            end=dates.max().to_period(_period_freq),
+            freq=_period_freq,
         )
         expected_unique: List[str] = []
         seen: set = set()
-        for d in expected_index:
-            p = _to_dhis2_label(d.to_period(_period_freq), freq)
+        for per in expected_index:
+            p = _to_dhis2_label(per, freq)
             if p not in seen:
                 seen.add(p)
                 expected_unique.append(p)
@@ -485,17 +516,18 @@ class SurveillanceDataset:
         rate = round(n_reported / n_expected, 4) if n_expected else 0.0
 
         return {
-            "expected_periods":  n_expected,
-            "reported_periods":  n_reported,
+            "expected_periods": n_expected,
+            "reported_periods": n_reported,
             "completeness_rate": rate,
-            "missing_periods":   missing,
-            "freq":              freq,
+            "missing_periods": missing,
+            "freq": freq,
         }
 
     @staticmethod
     def _infer_freq(dates) -> str:
         """Return the most likely pandas frequency alias from a sorted Series."""
         import pandas as pd
+
         gaps = dates.diff().dropna()
         median_gap = gaps.median()
         if median_gap <= pd.Timedelta(days=1):
@@ -512,9 +544,7 @@ class SurveillanceDataset:
 
         observed = sorted(self._df[period_col].dropna().unique().tolist())
         if len(observed) < 2:
-            raise ValueError(
-                "completeness() needs at least 2 distinct period values."
-            )
+            raise ValueError("completeness() needs at least 2 distinct period values.")
 
         first = observed[0]
         if _re.match(r"^\d{4}W\d{1,2}$", first):
@@ -525,15 +555,16 @@ class SurveillanceDataset:
             freq = "M"
         else:
             return {
-                "expected_periods":  len(observed),
-                "reported_periods":  len(observed),
+                "expected_periods": len(observed),
+                "reported_periods": len(observed),
                 "completeness_rate": 1.0,
-                "missing_periods":   [],
-                "freq":              "unknown",
+                "missing_periods": [],
+                "freq": "unknown",
             }
 
         try:
             from ..dhis2.periods import period_range as _period_range
+
             full = _period_range(observed[0], observed[-1]).split(";")
         except Exception:
             full = observed
@@ -545,11 +576,11 @@ class SurveillanceDataset:
         rate = round(n_reported / n_expected, 4) if n_expected else 0.0
 
         return {
-            "expected_periods":  n_expected,
-            "reported_periods":  n_reported,
+            "expected_periods": n_expected,
+            "reported_periods": n_reported,
             "completeness_rate": rate,
-            "missing_periods":   missing,
-            "freq":              freq,
+            "missing_periods": missing,
+            "freq": freq,
         }
 
     #  Summary
@@ -558,17 +589,17 @@ class SurveillanceDataset:
         """Return a summary statistics dict."""
         start, end = self.date_range
         s: Dict[str, Any] = {
-            "n_records":   self.n_records,
+            "n_records": self.n_records,
             "total_cases": self.total_cases,
-            "date_start":  str(start),
-            "date_end":    str(end),
+            "date_start": str(start),
+            "date_end": str(end),
         }
         if self.total_deaths is not None:
             s["total_deaths"] = self.total_deaths
-            s["cfr"]          = self.cfr
+            s["cfr"] = self.cfr
         if self.districts:
             s["n_districts"] = len(self.districts)
-            s["districts"]   = self.districts[:10]
+            s["districts"] = self.districts[:10]
         if self.diseases:
             s["diseases"] = self.diseases
         return s
@@ -582,18 +613,21 @@ class SurveillanceDataset:
             f"{start} → {end})"
         )
 
+
 # AlertEngine
 @dataclass
 class Alert:
     """A single surveillance alert."""
-    period:     Any
-    value:      float
-    threshold:  float
-    kind:       str        # 'threshold', 'zscore', 'endemic_channel'
-    severity:   str        # 'warning', 'alert', 'epidemic'
-    district:   Optional[str] = None
-    disease:    Optional[str] = None
-    message:    str = ""
+
+    period: Any
+    value: float
+    threshold: float
+    kind: str  # 'threshold', 'zscore', 'endemic_channel'
+    severity: str  # 'warning', 'alert', 'epidemic'
+    district: Optional[str] = None
+    disease: Optional[str] = None
+    message: str = ""
+
 
 class AlertEngine:
     """
@@ -616,11 +650,11 @@ class AlertEngine:
 
     def run(
         self,
-        threshold:            Optional[float] = None,
-        zscore_threshold:     float = 2.0,
-        use_endemic_channel:  bool = False,
-        historical_years:     Optional[List[int]] = None,
-        freq:                 str = "W",
+        threshold: Optional[float] = None,
+        zscore_threshold: float = 2.0,
+        use_endemic_channel: bool = False,
+        historical_years: Optional[List[int]] = None,
+        freq: str = "W",
     ) -> List[Alert]:
         """
         Run all enabled alert detectors.
@@ -645,52 +679,65 @@ class AlertEngine:
             for period, val in zip(periods, values):
                 if val >= threshold:
                     severity = "epidemic" if val >= threshold * 2 else "alert"
-                    alerts.append(Alert(
-                        period=period, value=float(val),
-                        threshold=float(threshold), kind="threshold",
-                        severity=severity,
-                        message=(
-                            f"{val:.0f} cas ≥ seuil {threshold:.0f}"
-                        ),
-                    ))
+                    alerts.append(
+                        Alert(
+                            period=period,
+                            value=float(val),
+                            threshold=float(threshold),
+                            kind="threshold",
+                            severity=severity,
+                            message=(f"{val:.0f} cases >= threshold {threshold:.0f}"),
+                        )
+                    )
 
         # Z-score
         if len(values) >= 4:
             mean = np.mean(values)
-            std  = np.std(values)
+            std = np.std(values)
             if std > 0:
                 zscores = (values - mean) / std
                 for period, val, z in zip(periods, values, zscores):
                     if z >= zscore_threshold:
-                        severity = "epidemic" if z >= zscore_threshold * 1.5 else "warning"
-                        alerts.append(Alert(
-                            period=period, value=float(val),
-                            threshold=float(mean + zscore_threshold * std),
-                            kind="zscore", severity=severity,
-                            message=f"Z-score={z:.2f} ≥ {zscore_threshold}",
-                        ))
+                        severity = (
+                            "epidemic" if z >= zscore_threshold * 1.5 else "warning"
+                        )
+                        alerts.append(
+                            Alert(
+                                period=period,
+                                value=float(val),
+                                threshold=float(mean + zscore_threshold * std),
+                                kind="zscore",
+                                severity=severity,
+                                message=f"Z-score={z:.2f} >= {zscore_threshold}",
+                            )
+                        )
 
-        # Endemic channel
+        # Endemic channel: weekly totals compared with the historical P75
         if use_endemic_channel:
-            try:
-                channel = self.dataset.endemic_channel(historical_years)
-                week_map = dict(zip(channel["weeks"], channel["p_high"]))
-                import pandas as pd
-                for period, val in zip(periods, values):
-                    p = pd.Timestamp(period)
-                    week = p.isocalendar()[1]
-                    if week in week_map and val > week_map[week]:
-                        alerts.append(Alert(
-                            period=period, value=float(val),
+            if freq not in ("W", "W-SUN", "W-MON"):
+                raise ValueError(
+                    "The endemic channel compares weekly totals: use freq='W'."
+                )
+            import pandas as pd
+
+            channel = self.dataset.endemic_channel(historical_years)
+            week_map = dict(zip(channel["weeks"], channel["p_high"]))
+            for period, val in zip(periods, values):
+                week = pd.Timestamp(period).isocalendar()[1]
+                if week in week_map and val > week_map[week]:
+                    alerts.append(
+                        Alert(
+                            period=period,
+                            value=float(val),
                             threshold=float(week_map[week]),
-                            kind="endemic_channel", severity="alert",
+                            kind="endemic_channel",
+                            severity="alert",
                             message=(
-                                f"Semaine {week}: {val:.0f} cas "
-                                f"> P75 historique {week_map[week]:.0f}"
+                                f"Week {week}: {val:.0f} cases > historical "
+                                f"P{channel['percentiles'][2]:g} ({week_map[week]:.0f})"
                             ),
-                        ))
-            except Exception:
-                pass
+                        )
+                    )
 
         # Sort by period
         try:
@@ -705,15 +752,18 @@ class AlertEngine:
         if not alerts:
             return {"n_alerts": 0, "severity_counts": {}}
         from collections import Counter
+
         sev = Counter(a.severity for a in alerts)
         return {
-            "n_alerts":       len(alerts),
+            "n_alerts": len(alerts),
             "severity_counts": dict(sev),
-            "first_alert":    str(alerts[0].period),
-            "last_alert":     str(alerts[-1].period),
+            "first_alert": str(alerts[0].period),
+            "last_alert": str(alerts[-1].period),
         }
 
+
 # Module-level convenience functions
+
 
 def from_dhis2_csv(
     path: Union[str, Path],
@@ -739,8 +789,11 @@ def from_dhis2_csv(
         SurveillanceDataset.
     """
     return SurveillanceDataset.from_csv(
-        path, date_col=date_col, cases_col=cases_col,
-        district_col=district_col, **kwargs,
+        path,
+        date_col=date_col,
+        cases_col=cases_col,
+        district_col=district_col,
+        **kwargs,
     )
 
 

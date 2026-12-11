@@ -22,38 +22,37 @@ Functions
 Examples
 --------
 
+The examples below build their own data, so they run as they are, in order.
+
 Reading data::
 
-    from episia.data.io import read_csv, read_excel, from_pandas
+    import pandas as pd
+    from episia.data.io import from_dict, from_pandas, read_csv, read_excel
+
+    df = pd.DataFrame({"date": ["2024-01-01", "2024-01-08"], "cases": [10, 15]})
+    df.to_csv("surveillance_data.csv", index=False)
 
     # Read CSV
     ds = read_csv("surveillance_data.csv")
 
-    # Read Excel
+    # Read Excel (needs openpyxl: pip install openpyxl)
+    df.to_excel("surveillance_data.xlsx", sheet_name="Weekly", index=False)
     ds = read_excel("surveillance_data.xlsx", sheet_name="Weekly")
 
-    # Create from pandas DataFrame
-    import pandas as pd
-    df = pd.DataFrame({'cases': [10, 20, 30]})
+    # From a pandas DataFrame or a dictionary
     ds = from_pandas(df)
-
-    # Create from dictionary
-    data = {'date': ['2023-01-01', '2023-01-02'], 'cases': [10, 15]}
-    ds = from_dict(data)
+    ds = from_dict({"date": ["2024-01-01", "2024-01-02"], "cases": [10, 15]})
 
 Exporting data::
 
     from episia.data.io import export_dataset
 
-    # Export to CSV
     export_dataset(ds, "output.csv")
-
-    # Export to Excel with options
     export_dataset(ds, "output.xlsx", sheet_name="Results", index=False)
 
 Format detection::
 
     from episia.data.io import detect_format
 
-    fmt = detect_format("data.csv")  # Returns 'csv'
-    fmt = detect_format("data.xlsx")  # Returns 'excel'
+    detect_format("data.csv")   # 'csv'
+    detect_format("data.xlsx")  # 'excel'

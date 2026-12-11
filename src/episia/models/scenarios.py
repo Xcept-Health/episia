@@ -12,13 +12,12 @@ Public classes
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple, Type
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Type
 
-import numpy as np
 
 from .base import CompartmentalModel
-from .parameters import ModelParameters, ScenarioSet
+from .parameters import ScenarioSet
 
 
 @dataclass
@@ -31,8 +30,9 @@ class ScenarioResults:
         results:     Corresponding ModelResult objects.
         metrics_df:  pandas DataFrame of key metrics (lazy, call .to_dataframe()).
     """
-    labels:  List[str]
-    results: List[Any]   # List[ModelResult]
+
+    labels: List[str]
+    results: List[Any]  # List[ModelResult]
 
     def __len__(self) -> int:
         return len(self.labels)
@@ -47,16 +47,18 @@ class ScenarioResults:
         rows = []
         for label, res in zip(self.labels, self.results):
             row = {"scenario": label}
-            row.update({
-                "r0":            res.r0,
-                "peak_infected": res.peak_infected,
-                "peak_time":     res.peak_time,
-                "final_size":    res.final_size,
-            })
+            row.update(
+                {
+                    "r0": res.r0,
+                    "peak_infected": res.peak_infected,
+                    "peak_time": res.peak_time,
+                    "final_size": res.final_size,
+                }
+            )
             # Optional SEIRD metrics
             if "total_deaths" in res.metadata.get("metrics", {}):
                 row["total_deaths"] = res.metadata["metrics"]["total_deaths"]
-                row["cfr"]          = res.metadata["metrics"].get("cfr")
+                row["cfr"] = res.metadata["metrics"].get("cfr")
             rows.append(row)
 
         return pd.DataFrame(rows).set_index("scenario")
@@ -81,7 +83,7 @@ class ScenarioResults:
             Figure object.
         """
         from ..viz.themes.registry import get_palette
-        from ..viz.plotters import PlotConfig, get_plotter
+        from ..viz.plotters import PlotConfig
 
         pal = get_palette(theme)
 
@@ -89,20 +91,27 @@ class ScenarioResults:
             import plotly.graph_objects as go
             from ..viz.plotters.plotly_plotter import _layout
 
-            config = PlotConfig(title=title, theme=theme, xlabel="Time (days)",
-                                ylabel=f"Individuals in {compartment}")
+            config = PlotConfig(
+                title=title,
+                theme=theme,
+                xlabel="Time (days)",
+                ylabel=f"Individuals in {compartment}",
+            )
             fig = go.Figure()
 
             for i, (label, res) in enumerate(zip(self.labels, self.results)):
                 comp = res.compartments.get(compartment)
                 if comp is None:
                     continue
-                fig.add_trace(go.Scatter(
-                    x=list(res.t), y=list(comp),
-                    mode="lines",
-                    name=f"{label} (R₀={res.r0:.2f})",
-                    line=dict(color=pal[i % len(pal)], width=2.2),
-                ))
+                fig.add_trace(
+                    go.Scatter(
+                        x=list(res.t),
+                        y=list(comp),
+                        mode="lines",
+                        name=f"{label} (R₀={res.r0:.2f})",
+                        line=dict(color=pal[i % len(pal)], width=2.2),
+                    )
+                )
 
             fig.update_layout(_layout(config))
             return fig
@@ -110,6 +119,7 @@ class ScenarioResults:
         else:
             import matplotlib.pyplot as plt
             from ..viz.themes.registry import apply_mpl_theme
+
             apply_mpl_theme(theme)
 
             fig, ax = plt.subplots(figsize=(10, 5), facecolor="white")
@@ -117,8 +127,13 @@ class ScenarioResults:
                 comp = res.compartments.get(compartment)
                 if comp is None:
                     continue
-                ax.plot(res.t, comp, color=pal[i % len(pal)], linewidth=2.2,
-                        label=f"{label} (R₀={res.r0:.2f})")
+                ax.plot(
+                    res.t,
+                    comp,
+                    color=pal[i % len(pal)],
+                    linewidth=2.2,
+                    label=f"{label} (R₀={res.r0:.2f})",
+                )
 
             ax.set_xlabel("Time (days)", fontsize=12)
             ax.set_ylabel(f"Individuals in {compartment}", fontsize=12)
@@ -128,10 +143,7 @@ class ScenarioResults:
             return fig
 
     def __repr__(self) -> str:
-        return (
-            f"ScenarioResults({len(self.labels)} scenarios: "
-            f"{self.labels})"
-        )
+        return f"ScenarioResults({len(self.labels)} scenarios: " f"{self.labels})"
 
 
 class ScenarioRunner:
@@ -167,7 +179,7 @@ class ScenarioRunner:
             model_class:    Model class to instantiate (SIRModel, SEIRModel…).
             solver_kwargs:  Extra kwargs forwarded to model.run().
         """
-        self.model_class   = model_class
+        self.model_class = model_class
         self.solver_kwargs = solver_kwargs or {}
 
     def run(self, scenarios: ScenarioSet) -> ScenarioResults:
@@ -180,11 +192,11 @@ class ScenarioRunner:
         Returns:
             ScenarioResults ready for plotting or DataFrame export.
         """
-        labels  = []
+        labels = []
         results = []
 
         for label, params in scenarios:
-            model  = self.model_class(params)
+            model = self.model_class(params)
             result = model.run(**self.solver_kwargs)
             labels.append(label)
             results.append(result)

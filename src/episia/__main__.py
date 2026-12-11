@@ -9,6 +9,7 @@ import sys
 
 # ANSI colour helpers
 
+
 def _rgb(r, g, b, text):
     """True-colour ANSI escape  falls back to plain text on Windows < Win10."""
     return f"\033[38;2;{r};{g};{b}m{text}\033[0m"
@@ -23,10 +24,17 @@ def _dim(text):
 
 
 def _supports_color():
-    """Return True if the terminal supports ANSI colours."""
+    """True only for an interactive terminal; plain text when redirected or NO_COLOR is set."""
+    import os
+
+    if os.environ.get("NO_COLOR") or not (
+        hasattr(sys.stdout, "isatty") and sys.stdout.isatty()
+    ):
+        return False
     if sys.platform == "win32":
         try:
             import ctypes
+
             kernel32 = ctypes.windll.kernel32
             # Enable VIRTUAL_TERMINAL_PROCESSING on Windows 10+
             kernel32.SetConsoleMode(kernel32.GetStdHandle(-11), 7)
@@ -34,7 +42,6 @@ def _supports_color():
         except Exception:
             return False
     return hasattr(sys.stdout, "isatty") and sys.stdout.isatty()
-
 
 
 # ASCII art title  gradient left → right across each row
@@ -51,12 +58,12 @@ _LOGO = [
 
 # Gradient stops : teal → cyan → blue → violet → magenta
 _GRADIENT = [
-    (0,  210, 190),   # teal
-    (0,  180, 255),   # sky blue
-    (60, 130, 255),   # electric blue
-    (140, 80, 255),   # violet
-    (200, 50, 220),   # magenta
-    (240, 80, 160),   # rose
+    (0, 210, 190),  # teal
+    (0, 180, 255),  # sky blue
+    (60, 130, 255),  # electric blue
+    (140, 80, 255),  # violet
+    (200, 50, 220),  # magenta
+    (240, 80, 160),  # rose
 ]
 
 
@@ -99,11 +106,13 @@ def _render_logo(color: bool) -> str:
 def _get_version():
     try:
         from episia import __version__
+
         return __version__
     except ImportError:
         pass
     try:
         import importlib.metadata
+
         return importlib.metadata.version("episia")
     except Exception:
         return "0.1.2"
@@ -179,7 +188,6 @@ _MODULES = [
 ]
 
 
-
 # Printer
 
 
@@ -191,18 +199,18 @@ def _section(title, color, c_rgb):
 
 
 def _print_doc(color: bool):
-    version   = _get_version()
-    py_ver    = _get_python_version()
-    W         = 68
+    version = _get_version()
+    py_ver = _get_python_version()
+    W = 68
 
-    #  Logo 
+    #  Logo
     print()
     print(_render_logo(color))
     print()
 
-    #  Tagline 
+    #  Tagline
     tagline = "Open-source epidemiology & biostatistics for Python"
-    sub     = f"v{version}  ·  Python {py_ver}  ·  Xcept-Health  ·  MIT"
+    sub = f"v{version}  ·  Python {py_ver}  ·  Xcept-Health  ·  MIT"
     if color:
         print(_rgb(160, 200, 255, f"  {tagline}"))
         print(_dim(f"  {sub}"))
@@ -213,18 +221,18 @@ def _print_doc(color: bool):
     print()
     print("  " + "─" * (W - 2))
 
-    #  Modules 
+    #  Modules
     grad_steps = [
-        (0,  210, 190),
+        (0, 210, 190),
         (60, 130, 255),
         (140, 80, 255),
         (240, 80, 160),
-        (0,  210, 120),
+        (0, 210, 120),
     ]
 
     for idx, (mod, desc, functions) in enumerate(_MODULES):
-        t   = idx / max(len(_MODULES) - 1, 1)
-        c   = _lerp_color(grad_steps, t)
+        t = idx / max(len(_MODULES) - 1, 1)
+        c = _lerp_color(grad_steps, t)
         print()
         print(_section(mod, color, c))
         if color:
@@ -237,9 +245,9 @@ def _print_doc(color: bool):
                 # Function name in colour, rest dimmed
                 parts = fn.split("→")
                 if len(parts) == 2:
-                    left  = parts[0]
+                    left = parts[0]
                     right = "→" + parts[1]
-                    print(f"    {_rgb(r,g,b, left)}{_dim(right)}")
+                    print(f"    {_rgb(r, g, b, left)}{_dim(right)}")
                 else:
                     print(f"    {_rgb(r, g, b, fn)}")
             else:
@@ -248,7 +256,7 @@ def _print_doc(color: bool):
     print()
     print("  " + "─" * (W - 2))
 
-    #  Quick start 
+    #  Quick start
     print()
     if color:
         print(_bold(_rgb(0, 210, 190, "  Quick start")))
@@ -278,7 +286,7 @@ def _print_doc(color: bool):
     else:
         print(snippet)
 
-    #  Footer 
+    #  Footer
     print()
     print("  " + "─" * (W - 2))
     footer = "  GitHub : https://github.com/Xcept-Health/episia"
@@ -289,9 +297,16 @@ def _print_doc(color: bool):
     print()
 
 
-
-
 def main():
+    # Redirected output on Windows uses a legacy code page that cannot encode
+    # the logo: write UTF-8 instead of crashing.
+    try:
+        "\u2588".encode(sys.stdout.encoding or "ascii")
+    except (UnicodeEncodeError, LookupError):
+        try:
+            sys.stdout.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     color = _supports_color()
     _print_doc(color)
 

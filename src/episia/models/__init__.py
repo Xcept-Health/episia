@@ -25,10 +25,10 @@ Quick start::
     results.plot(compartment="I").show()
 """
 
-from .base   import CompartmentalModel
-from .sir    import SIRModel
-from .seir   import SEIRModel
-from .seird  import SEIRDModel
+from .base import CompartmentalModel
+from .sir import SIRModel
+from .seir import SEIRModel
+from .seird import SEIRDModel
 
 from .parameters import (
     ModelParameters,
@@ -78,7 +78,7 @@ __all__ = [
     "CalibrationResult",
 ]
 
-from .sensitivity import (
+from .sensitivity import (  # noqa: F401  (re-exported)
     SensitivityAnalysis,
     SensitivityResult,
 )

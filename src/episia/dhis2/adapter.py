@@ -1,9 +1,10 @@
 """
 episia.dhis2.adapter - Convert DHIS2 API responses to SurveillanceDataset.
 """
+
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, Optional
 
 from ..data.surveillance import SurveillanceDataset
 
@@ -27,7 +28,7 @@ class DHIS2Adapter:
     def from_analytics_response(
         self,
         response: Dict[str, Any],
-        cases_element:  Optional[str] = None,
+        cases_element: Optional[str] = None,
         deaths_element: Optional[str] = None,
     ) -> SurveillanceDataset:
         """
@@ -51,20 +52,24 @@ class DHIS2Adapter:
             raise ImportError("pandas required: pip install pandas")
 
         headers = [h["name"] for h in response.get("headers", [])]
-        rows    = response.get("rows", [])
+        rows = response.get("rows", [])
 
         if not rows:
-            import pandas as pd
-            empty = pd.DataFrame(columns=["period", "org_unit", "data_element", "cases"])
+            empty = pd.DataFrame(
+                columns=["period", "org_unit", "data_element", "cases"]
+            )
             return SurveillanceDataset(empty, date_col="period", cases_col="cases")
 
         df = pd.DataFrame(rows, columns=headers)
 
         # Rename standard DHIS2 columns
         rename = {}
-        if "pe" in df.columns: rename["pe"] = "period"
-        if "ou" in df.columns: rename["ou"] = "org_unit"
-        if "dx" in df.columns: rename["dx"] = "data_element"
+        if "pe" in df.columns:
+            rename["pe"] = "period"
+        if "ou" in df.columns:
+            rename["ou"] = "org_unit"
+        if "dx" in df.columns:
+            rename["dx"] = "data_element"
         df = df.rename(columns=rename)
 
         df["value"] = pd.to_numeric(df["value"], errors="coerce").fillna(0)
@@ -86,9 +91,11 @@ class DHIS2Adapter:
             cases_df["cases"] = 0
 
         if deaths_element and "data_element" in df.columns:
-            deaths_df = df[df["data_element"] == deaths_element][["period","org_unit","value"]].copy()
+            deaths_df = df[df["data_element"] == deaths_element][
+                ["period", "org_unit", "value"]
+            ].copy()
             deaths_df = deaths_df.rename(columns={"value": "deaths"})
-            cases_df  = cases_df.merge(deaths_df, on=["period","org_unit"], how="left")
+            cases_df = cases_df.merge(deaths_df, on=["period", "org_unit"], how="left")
             deaths_col = "deaths"
         else:
             deaths_col = None
@@ -98,10 +105,10 @@ class DHIS2Adapter:
 
         return SurveillanceDataset(
             cases_df,
-            date_col     = "period",
-            cases_col    = "cases",
-            deaths_col   = deaths_col,
-            district_col = "org_unit" if "org_unit" in cases_df.columns else None,
+            date_col="period",
+            cases_col="cases",
+            deaths_col=deaths_col,
+            district_col="org_unit" if "org_unit" in cases_df.columns else None,
         )
 
     def from_data_value_sets(
@@ -124,16 +131,18 @@ class DHIS2Adapter:
 
         values = response.get("dataValues", [])
         if not values:
-            return pd.DataFrame(columns=["period","org_unit","data_element","value"])
+            return pd.DataFrame(columns=["period", "org_unit", "data_element", "value"])
 
         rows = []
         for v in values:
-            rows.append({
-                "period":       v.get("period",""),
-                "org_unit":     v.get("orgUnit",""),
-                "data_element": v.get("dataElement",""),
-                "value":        float(v.get("value", 0) or 0),
-            })
+            rows.append(
+                {
+                    "period": v.get("period", ""),
+                    "org_unit": v.get("orgUnit", ""),
+                    "data_element": v.get("dataElement", ""),
+                    "value": float(v.get("value", 0) or 0),
+                }
+            )
 
         df = pd.DataFrame(rows)
         df["period"] = self._parse_dhis2_period(df["period"])
@@ -155,21 +164,21 @@ class DHIS2Adapter:
         def _parse_one(p: str):
             p = str(p).strip()
             # ISO week: 2024W01
-            m = re.match(r'^(\d{4})W(\d{1,2})$', p)
+            m = re.match(r"^(\d{4})W(\d{1,2})$", p)
             if m:
                 year, week = int(m.group(1)), int(m.group(2))
                 return pd.Timestamp.fromisocalendar(year, week, 1)
             # Month: 202401
-            m = re.match(r'^(\d{4})(\d{2})$', p)
+            m = re.match(r"^(\d{4})(\d{2})$", p)
             if m:
                 return pd.Timestamp(f"{m.group(1)}-{m.group(2)}-01")
             # Quarter: 2024Q1
-            m = re.match(r'^(\d{4})Q(\d)$', p)
+            m = re.match(r"^(\d{4})Q(\d)$", p)
             if m:
                 month = (int(m.group(2)) - 1) * 3 + 1
                 return pd.Timestamp(f"{m.group(1)}-{month:02d}-01")
             # Year: 2024
-            m = re.match(r'^(\d{4})$', p)
+            m = re.match(r"^(\d{4})$", p)
             if m:
                 return pd.Timestamp(f"{m.group(1)}-01-01")
             # Fallback

@@ -25,7 +25,7 @@ Usage::
     print(ds)
 """
 
-from .client  import DHIS2Client
+from .client import DHIS2Client
 from .adapter import DHIS2Adapter
 from .periods import period_range
 

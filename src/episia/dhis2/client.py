@@ -3,12 +3,13 @@ episia.dhis2.client - DHIS2 REST API client.
 
 Requires: pip install episia[dhis2]   (adds requests dependency)
 """
+
 from __future__ import annotations
 
 import warnings
 from typing import Any, Dict, List, Optional, Union
 
-from .adapter   import DHIS2Adapter
+from .adapter import DHIS2Adapter
 from .constants import ENDPOINTS
 from ..data.surveillance import SurveillanceDataset
 
@@ -55,12 +56,12 @@ class DHIS2Client:
 
     def __init__(
         self,
-        url:       str,
-        username:  str,
-        password:  str,
+        url: str,
+        username: str,
+        password: str,
         api_token: Optional[str] = None,
-        timeout:   int  = 30,
-        verify:    bool = True,
+        timeout: int = 30,
+        verify: bool = True,
     ):
         """
         Args:
@@ -81,34 +82,37 @@ class DHIS2Client:
                 "Install with: pip install episia[dhis2]"
             )
 
-        self.url       = url.rstrip("/")
-        self.username  = username
-        self.password  = password
+        self.url = url.rstrip("/")
+        self.username = username
+        self.password = password
         self.api_token = api_token
-        self.timeout   = timeout
-        self.verify    = verify
-        self._session  = requests.Session()
+        self.timeout = timeout
+        self.verify = verify
+        self._session = requests.Session()
 
         if api_token:
             # PAT authentication -- DHIS2 2.38+
-            self._session.headers.update({
-                "Authorization":    f"ApiToken {api_token}",
-                "Accept":           "application/json",
-                "X-Requested-With": "XMLHttpRequest",
-            })
+            self._session.headers.update(
+                {
+                    "Authorization": f"ApiToken {api_token}",
+                    "Accept": "application/json",
+                    "X-Requested-With": "XMLHttpRequest",
+                }
+            )
         else:
             # Basic Auth -- older instances or service accounts
             self._session.auth = (username, password)
-            self._session.headers.update({
-                "Accept":           "application/json",
-                "X-Requested-With": "XMLHttpRequest",
-            })
+            self._session.headers.update(
+                {
+                    "Accept": "application/json",
+                    "X-Requested-With": "XMLHttpRequest",
+                }
+            )
 
         self._adapter = DHIS2Adapter()
 
-    
     # Connection
-    
+
     def ping(self) -> bool:
         """
         Test connection to the DHIS2 instance.
@@ -125,14 +129,13 @@ class DHIS2Client:
         except Exception as e:
             raise ConnectionError(f"DHIS2 connection failed: {e}")
 
-    
     # Data fetching
-    
+
     def fetch_analytics(
         self,
         data_elements: Union[str, List[str]],
-        period:        str,
-        org_unit:      str,
+        period: str,
+        org_unit: str,
         org_unit_mode: str = "SELECTED",
     ) -> Dict[str, Any]:
         """
@@ -199,9 +202,9 @@ class DHIS2Client:
 
     def fetch_data_value_sets(
         self,
-        data_set:  str,
-        period:    str,
-        org_unit:  str,
+        data_set: str,
+        period: str,
+        org_unit: str,
     ) -> Dict[str, Any]:
         """
         Fetch raw data values from /api/dataValueSets.
@@ -215,17 +218,17 @@ class DHIS2Client:
             Raw DHIS2 dataValueSets JSON response.
         """
         params = {
-            "dataSet":  data_set,
-            "period":   period,
-            "orgUnit":  org_unit,
+            "dataSet": data_set,
+            "period": period,
+            "orgUnit": org_unit,
         }
         return self._get(ENDPOINTS["data_values"], params=params)
 
     def list_org_units(
         self,
-        level:   Optional[int] = None,
-        parent:  Optional[str] = None,
-        fields:  str = "id,name,level,shortName",
+        level: Optional[int] = None,
+        parent: Optional[str] = None,
+        fields: str = "id,name,level,shortName",
     ) -> List[Dict[str, Any]]:
         """
         List organisation units from DHIS2.
@@ -264,16 +267,15 @@ class DHIS2Client:
         response = self._get(ENDPOINTS["data_elements"], params=params)
         return response.get("dataElements", [])
 
-    
     # High-level convenience
-    
+
     def to_dataset(
         self,
-        data_element:   str,
-        period:         str,
-        org_unit:       str,
+        data_element: str,
+        period: str,
+        org_unit: str,
         deaths_element: Optional[str] = None,
-        org_unit_mode:  str = "SELECTED",
+        org_unit_mode: str = "SELECTED",
     ) -> SurveillanceDataset:
         """
         Fetch data from DHIS2 and return a ready-to-use SurveillanceDataset.
@@ -307,23 +309,23 @@ class DHIS2Client:
             elements.append(deaths_element)
 
         raw = self.fetch_analytics(
-            data_elements = elements,
-            period        = period,
-            org_unit      = org_unit,
-            org_unit_mode = org_unit_mode,
+            data_elements=elements,
+            period=period,
+            org_unit=org_unit,
+            org_unit_mode=org_unit_mode,
         )
 
         return self._adapter.from_analytics_response(
             raw,
-            cases_element  = data_element,
-            deaths_element = deaths_element,
+            cases_element=data_element,
+            deaths_element=deaths_element,
         )
 
     def to_dataset_by_district(
         self,
         data_element: str,
-        period:       str,
-        org_unit:     str,
+        period: str,
+        org_unit: str,
     ) -> SurveillanceDataset:
         """
         Fetch data disaggregated by child org units (districts).
@@ -334,13 +336,12 @@ class DHIS2Client:
             SurveillanceDataset with district_col='org_unit'.
         """
         return self.to_dataset(
-            data_element  = data_element,
-            period        = period,
-            org_unit      = org_unit,
-            org_unit_mode = "CHILDREN",
+            data_element=data_element,
+            period=period,
+            org_unit=org_unit,
+            org_unit_mode="CHILDREN",
         )
 
-    
     # Internal helpers
     @staticmethod
     def _is_weekly_range(period: str) -> bool:
@@ -349,12 +350,13 @@ class DHIS2Client:
         The colon range syntax is only reliable for weekly periods in DHIS2.
         """
         import re
-        return bool(re.match(r'^\d{4}W\d{1,2}:\d{4}W\d{1,2}$', period))
+
+        return bool(re.match(r"^\d{4}W\d{1,2}:\d{4}W\d{1,2}$", period))
 
     def _get(
         self,
         endpoint: str,
-        params:   Optional[Dict[str, Any]] = None,
+        params: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
         Make a GET request to the DHIS2 API.
@@ -373,7 +375,8 @@ class DHIS2Client:
         url = self.url + endpoint
         try:
             response = self._session.get(
-                url, params=params,
+                url,
+                params=params,
                 timeout=self.timeout,
                 verify=self.verify,
             )

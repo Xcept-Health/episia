@@ -10,7 +10,7 @@ Public class: ModelCalibrator
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 from scipy.optimize import minimize, OptimizeResult
@@ -29,19 +29,19 @@ class CalibrationResult:
         n_iterations: Number of function evaluations.
         residuals:    Observed − predicted array.
     """
-    parameters:   Dict[str, float]
-    loss:         float
-    success:      bool
-    message:      str
+
+    parameters: Dict[str, float]
+    loss: float
+    success: bool
+    message: str
     n_iterations: int
-    residuals:    Optional[np.ndarray] = None
+    residuals: Optional[np.ndarray] = None
 
     def __repr__(self) -> str:
         status = "converged" if self.success else "failed"
         params = ", ".join(f"{k}={v:.4f}" for k, v in self.parameters.items())
         return (
-            f"CalibrationResult({status}, loss={self.loss:.4f}, "
-            f"params=[{params}])"
+            f"CalibrationResult({status}, loss={self.loss:.4f}, " f"params=[{params}])"
         )
 
 
@@ -58,21 +58,29 @@ class ModelCalibrator:
         from episia.models.sir import SIRModel
         from episia.models.parameters import SIRParameters
 
+        # Weekly case counts: new infections in each week ending on `days`
         calibrator = ModelCalibrator(
             model_class=SIRModel,
             param_class=SIRParameters,
-            fixed_params=dict(N=1_000_000, I0=1, t_span=(0, 60)),
+            fixed_params=dict(N=50_000, I0=5, t_span=(0, 140)),
             fit_params={
                 "beta":  (0.05, 1.0),   # (lower_bound, upper_bound)
-                "gamma": (0.01, 0.5),
+                "gamma": (0.05, 0.5),
             },
+            loss="poisson",
         )
 
         result = calibrator.fit(
             t_observed=days,
-            observed={"I": infected_counts},
+            observed={"incidence": weekly_cases},
         )
         print(result)
+
+    Observed series are matched either to a compartment ("S", "E", "I",
+    "R", "D": the number of people in it at each time, i.e. prevalence) or
+    to "incidence": the number of new infections in each interval ending at
+    an observation time. Case counts reported per week are incidence, not
+    the size of the I compartment.
     """
 
     def __init__(
@@ -91,11 +99,11 @@ class ModelCalibrator:
             fit_params:    Parameters to fit; values are (lower, upper) bounds.
             loss:          Loss function: 'mse', 'rmse', 'mae', 'poisson'.
         """
-        self.model_class  = model_class
-        self.param_class  = param_class
+        self.model_class = model_class
+        self.param_class = param_class
         self.fixed_params = fixed_params
-        self.fit_params   = fit_params
-        self.loss         = loss
+        self.fit_params = fit_params
+        self.loss = loss
 
     # public
 
@@ -111,8 +119,12 @@ class ModelCalibrator:
 
         Args:
             t_observed:  Time points of observations (days).
-            observed:    Dict mapping compartment name → array of observations.
-                         E.g. {'I': infected_array} or {'I': ..., 'D': ...}.
+            observed:    Dict mapping a compartment name or "incidence" to an
+                         array of observations, e.g. {'incidence': weekly_cases}
+                         or {'I': prevalence, 'D': cumulative_deaths}.
+                         "incidence" is the number of new infections in each
+                         interval (t[k-1], t[k]]; the first interval has the
+                         same length as the second and ends at t[0].
             method:      scipy.optimize.minimize method (default L-BFGS-B).
             options:     Extra options for scipy.optimize.minimize.
 
@@ -121,16 +133,18 @@ class ModelCalibrator:
         """
         t_obs = np.asarray(t_observed, dtype=float)
 
-        param_names  = list(self.fit_params.keys())
-        bounds       = [self.fit_params[k] for k in param_names]
-        x0           = [np.mean(b) for b in bounds]  # start at midpoint
+        param_names = list(self.fit_params.keys())
+        bounds = [self.fit_params[k] for k in param_names]
+        x0 = [np.mean(b) for b in bounds]  # start at midpoint
 
         result_cache: Dict = {}
 
         def objective(x: np.ndarray) -> float:
             trial_params = dict(zip(param_names, x))
             loss_val, residuals = self._evaluate(
-                trial_params, t_obs, observed,
+                trial_params,
+                t_obs,
+                observed,
             )
             result_cache["last_residuals"] = residuals
             return loss_val
@@ -187,7 +201,7 @@ class ModelCalibrator:
     ) -> Tuple[float, np.ndarray]:
         """Run model, interpolate to t_obs, compute loss."""
         try:
-            model  = self._build_model(fit_params)
+            model = self._build_model(fit_params)
             result = model.run()
         except Exception:
             # Return large penalty on solver failure
@@ -195,24 +209,34 @@ class ModelCalibrator:
             return 1e12, np.zeros(total_n)
 
         residuals_all = []
-        total_loss    = 0.0
+        total_loss = 0.0
 
         for comp, obs in observed.items():
-            predicted_full = result.compartments.get(comp)
-            if predicted_full is None:
-                total_loss += 1e12
-                residuals_all.append(np.zeros(len(obs)))
-                continue
-
-            # Interpolate to observation times
-            predicted = np.interp(t_obs, result.t, predicted_full)
-            obs       = np.asarray(obs, dtype=float)
-            res       = obs - predicted
+            if comp == "incidence":
+                predicted = self._incidence(result, t_obs)
+            else:
+                predicted_full = result.compartments.get(comp)
+                if predicted_full is None:
+                    total_loss += 1e12
+                    residuals_all.append(np.zeros(len(obs)))
+                    continue
+                # Interpolate to observation times
+                predicted = np.interp(t_obs, result.t, predicted_full)
+            obs = np.asarray(obs, dtype=float)
+            res = obs - predicted
             residuals_all.append(res)
 
             total_loss += self._compute_loss(obs, predicted)
 
         return total_loss, np.concatenate(residuals_all)
+
+    @staticmethod
+    def _incidence(result: Any, t_obs: np.ndarray) -> np.ndarray:
+        """New infections (drop in S) in each interval ending at t_obs."""
+        S = result.compartments["S"]
+        step = t_obs[1] - t_obs[0] if len(t_obs) > 1 else t_obs[0] - result.t[0]
+        t_prev = np.maximum(np.r_[t_obs[0] - step, t_obs[:-1]], result.t[0])
+        return np.interp(t_prev, result.t, S) - np.interp(t_obs, result.t, S)
 
     def _compute_loss(
         self,
@@ -220,7 +244,7 @@ class ModelCalibrator:
         pred: np.ndarray,
     ) -> float:
         """Compute scalar loss between observed and predicted."""
-        eps = 1.0   # prevent log(0)
+        eps = 1.0  # prevent log(0)
         if self.loss == "mse":
             return float(np.mean((obs - pred) ** 2))
         elif self.loss == "rmse":

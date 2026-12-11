@@ -19,51 +19,50 @@ Class
 Examples
 --------
 
+The examples below build their own data, so they run as they are, in order.
+
 Creating a Dataset::
 
-    from episia.data.dataset import Dataset
     import pandas as pd
+    from episia.data.dataset import Dataset
 
-    # From DataFrame
+    # From a DataFrame
     df = pd.DataFrame({
-        'date': ['2023-01-01', '2023-01-02', '2023-01-03'],
-        'cases': [10, 15, 20],
-        'deaths': [0, 1, 2]
+        "date": pd.date_range("2024-01-01", periods=6, freq="D"),
+        "district": ["A", "A", "B", "B", "A", "B"],
+        "exposed": [1, 0, 1, 0, 1, 0],
+        "case": [1, 0, 1, 1, 0, 0],
+        "cases": [10, 15, 20, 12, 8, 30],
+        "population": [5000, 5000, 8000, 8000, 5000, 8000],
     })
     ds = Dataset(df)
 
-    # From file
+    # From a CSV file
+    df.to_csv("surveillance_data.csv", index=False)
     ds = Dataset("surveillance_data.csv")
 
-Data cleaning and optimization::
+Data cleaning and filtering::
 
-    # Optimize memory usage
     ds.optimize_types()
-
-    # Clean missing values
-    ds.clean(drop_na=True, drop_duplicates=True)
-
-    # Filter data
+    ds = ds.clean(drop_na=True, drop_duplicates=True)
     ds_filtered = ds.filter("cases > 10")
+    print(len(ds_filtered.df))
 
 Epidemiological analysis::
 
-    # Create 2x2 contingency table
-    table = ds.create_2x2_table(exposure_col='exposed', outcome_col='case')
+    # 2x2 table from 0/1 exposure and outcome columns
+    table = ds.create_2x2_table(exposure_col="exposed", outcome_col="case")
 
-    # Calculate incidence
-    incidence = ds.calculate_incidence(cases_col='cases', population_col='population')
+    # Incidence per row: cases / population
+    incidence = ds.calculate_incidence(cases_col="cases", population_col="population")
 
-    # Get epidemiological description
     summary = ds.describe_epidemiological()
 
 History tracking::
 
-    # View transformation history
-    history_df = ds.get_history()
-    print(history_df)
+    print(ds.get_history())
 
 Export::
 
     ds.to_csv("output.csv")
-    ds.to_parquet("output.parquet")
+    # ds.to_parquet("output.parquet")  # needs pyarrow (pip install pyarrow)

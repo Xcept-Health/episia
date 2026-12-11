@@ -7,7 +7,7 @@
 - Docs: https://episia.readthedocs.io
 - PyPI: https://pypi.org/project/episia/
 - Preprint: https://doi.org/10.64898/2026.04.17.26350337
-- DOI (software): https://doi.org/10.5281/zenodo.19429374
+- DOI (software): https://doi.org/10.5281/zenodo.19429373
 - License: MIT
 - Python: 3.9+
 - Version: 0.1.1
@@ -123,7 +123,7 @@ logistic_regression, poisson_regression
 ```python
 from episia.stats import risk_ratio, odds_ratio, proportion_ci, diagnostic_test_2x2, roc_analysis, sample_size_risk_ratio
 
-# 2x2 contingency table: a=exposed+case, b=exposed+control, c=unexposed+case, d=unexposed+control
+# 2x2 contingency table: a=exposed+case, b=unexposed+case, c=exposed+non-case, d=unexposed+non-case
 rr = risk_ratio(a=40, b=10, c=20, d=30)
 print(rr)               # Risk Ratio: 2.667 (1.514-4.696)
 print(rr.significant)   # True
@@ -325,7 +325,7 @@ python -m episia
   author  = {Ouedraogo, Fildouindé Ariel Shadrac},
   title   = {Episia: Open-source epidemiology and biostatistics for Python},
   year    = {2026},
-  doi     = {10.5281/zenodo.19429374},
+  doi     = {10.5281/zenodo.19429373},
   version = {0.1.1},
 }
 ```
@@ -335,4 +335,4 @@ python -m episia
 Fildouindé Ariel Shadrac Ouedraogo
 ORCID: 0009-0003-3419-5985
 Organization: Xcept-Health, Ouagadougou, Burkina Faso
-Affiliation: MD Candidate, Université Joseph Ki-Zerbo
+Affiliation: Independent Researcher, Burkina Faso; Xcept-Health, Ouagadougou, Burkina Faso

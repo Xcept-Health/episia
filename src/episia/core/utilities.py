@@ -3,60 +3,61 @@ This module provides helper functions, decorators, and utilities
 used throughout the Episia package.
 """
 
+import os
 import threading
 import sys
 import time
 import numpy as np
-import pandas as pd
-from typing import Any, Callable,  Optional, Tuple, Union
+from typing import Any, Callable, Optional, Tuple, Union
 from functools import wraps
-import time
 import warnings
 import inspect
 from contextlib import contextmanager
 from numbers import Number
 
-#  DECORATORS 
+#  DECORATORS
+
 
 def timer(func: Callable) -> Callable:
     """
     Decorator to measure function execution time.
-    
+
     Args:
         func: Function to time
-        
+
     Returns:
         Decorated function
     """
+
     @wraps(func)
     def wrapper(*args, **kwargs):
         start_time = time.perf_counter()
         result = func(*args, **kwargs)
         end_time = time.perf_counter()
-        
+
         elapsed = end_time - start_time
         if elapsed > 1.0:
             print(f"{func.__name__} executed in {elapsed:.2f} seconds")
-        
+
         return result
-    
+
     return wrapper
 
 
 def validate_input(
-    validator: Optional[Callable] = None,
-    **validators: Callable
+    validator: Optional[Callable] = None, **validators: Callable
 ) -> Callable:
     """
     Decorator to validate function inputs.
-    
+
     Args:
         validator: General validator for all arguments
         **validators: Specific validators for named parameters
-        
+
     Returns:
         Decorated function
     """
+
     def decorator(func: Callable) -> Callable:
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -64,97 +65,102 @@ def validate_input(
             sig = inspect.signature(func)
             bound_args = sig.bind(*args, **kwargs)
             bound_args.apply_defaults()
-            
+
             # Apply general validator if provided
             if validator:
                 for name, value in bound_args.arguments.items():
                     bound_args.arguments[name] = validator(value)
-            
+
             # Apply specific validators
             for name, validator_func in validators.items():
                 if name in bound_args.arguments:
                     bound_args.arguments[name] = validator_func(
                         bound_args.arguments[name]
                     )
-            
+
             return func(*bound_args.args, **bound_args.kwargs)
-        
+
         return wrapper
-    
+
     return decorator
 
 
 def deprecated(version: str, replacement: Optional[str] = None) -> Callable:
     """
     Decorator to mark functions as deprecated.
-    
+
     Args:
         version: Version when deprecated
         replacement: Replacement function name
-        
+
     Returns:
         Decorated function
     """
+
     def decorator(func: Callable) -> Callable:
         @wraps(func)
         def wrapper(*args, **kwargs):
-            message = f"Function '{func.__name__}' is deprecated since version {version}"
+            message = (
+                f"Function '{func.__name__}' is deprecated since version {version}"
+            )
             if replacement:
                 message += f". Use '{replacement}' instead."
-            
+
             warnings.warn(message, DeprecationWarning, stacklevel=2)
             return func(*args, **kwargs)
-        
+
         return wrapper
-    
+
     return decorator
 
 
 def memoize(maxsize: int = 128) -> Callable:
     """
     Simple memoization decorator.
-    
+
     Args:
         maxsize: Maximum cache size
-        
+
     Returns:
         Decorated function
     """
+
     def decorator(func: Callable) -> Callable:
         cache = {}
-        
+
         @wraps(func)
         def wrapper(*args, **kwargs):
             # Create cache key
             key = (args, frozenset(kwargs.items()))
-            
+
             if key in cache:
                 return cache[key]
-            
+
             # Call function
             result = func(*args, **kwargs)
-            
+
             # Manage cache size
             if len(cache) >= maxsize:
                 # Remove oldest entry (simple FIFO)
                 oldest_key = next(iter(cache))
                 del cache[oldest_key]
-            
+
             cache[key] = result
             return result
-        
+
         wrapper.clear_cache = lambda: cache.clear()
         return wrapper
-    
+
     return decorator
 
 
-#  DATA UTILITIES 
+#  DATA UTILITIES
+
 
 def safe_divide(
     numerator: Union[Number, np.ndarray],
     denominator: Union[Number, np.ndarray],
-    default: Any = 0.0
+    default: Any = 0.0,
 ) -> Union[Number, np.ndarray]:
     """
     Safe division with handling of zero denominators.
@@ -181,16 +187,16 @@ def safe_divide(
 def clip_values(
     values: Union[Number, np.ndarray],
     lower: Optional[float] = None,
-    upper: Optional[float] = None
+    upper: Optional[float] = None,
 ) -> Union[Number, np.ndarray]:
     """
     Clip values to specified bounds.
-    
+
     Args:
         values: Values to clip
         lower: Lower bound
         upper: Upper bound
-        
+
     Returns:
         Clipped values
     """
@@ -205,19 +211,15 @@ def clip_values(
         return result
 
 
-def format_number(
-    value: float,
-    decimals: int = 3,
-    scientific: bool = False
-) -> str:
+def format_number(value: float, decimals: int = 3, scientific: bool = False) -> str:
     """
     Format number for display.
-    
+
     Args:
         value: Number to format
         decimals: Number of decimal places
         scientific: Use scientific notation
-        
+
     Returns:
         Formatted string
     """
@@ -225,7 +227,7 @@ def format_number(
         return "NaN"
     elif np.isinf(value):
         return "Inf" if value > 0 else "-Inf"
-    
+
     if scientific:
         return f"{value:.{decimals}e}"
     else:
@@ -235,10 +237,10 @@ def format_number(
 def format_pvalue(p: float) -> str:
     """
     Format p-value for display.
-    
+
     Args:
         p: P-value
-        
+
     Returns:
         Formatted p-value
     """
@@ -251,44 +253,43 @@ def format_pvalue(p: float) -> str:
 
 
 def create_bins(
-    data: np.ndarray,
-    n_bins: int = 10,
-    method: str = "equal_width"
+    data: np.ndarray, n_bins: int = 10, method: str = "equal_width"
 ) -> np.ndarray:
     """
     Create bins for histogram or categorization.
-    
+
     Args:
         data: Data to bin
         n_bins: Number of bins
         method: 'equal_width' or 'equal_frequency'
-        
+
     Returns:
         Bin edges
     """
     data = np.asarray(data)
     data = data[~np.isnan(data)]
-    
+
     if method == "equal_width":
         return np.linspace(np.min(data), np.max(data), n_bins + 1)
-    
+
     elif method == "equal_frequency":
         percentiles = np.linspace(0, 100, n_bins + 1)
         return np.percentile(data, percentiles)
-    
+
     else:
         raise ValueError(f"Unknown binning method: {method}")
 
 
-#  STATISTICAL UTILITIES 
+#  STATISTICAL UTILITIES
+
 
 def logit(p: Union[float, np.ndarray]) -> Union[float, np.ndarray]:
     """
     Logit transformation.
-    
+
     Args:
         p: Probability (0-1)
-        
+
     Returns:
         Logit(p)
     """
@@ -300,10 +301,10 @@ def logit(p: Union[float, np.ndarray]) -> Union[float, np.ndarray]:
 def expit(x: Union[float, np.ndarray]) -> Union[float, np.ndarray]:
     """
     Expit (inverse logit) transformation.
-    
+
     Args:
         x: Log-odds value
-        
+
     Returns:
         Probability
     """
@@ -311,10 +312,7 @@ def expit(x: Union[float, np.ndarray]) -> Union[float, np.ndarray]:
     return 1 / (1 + np.exp(-x))
 
 
-def standardize(
-    x: np.ndarray,
-    ddof: int = 0
-) -> np.ndarray:
+def standardize(x: np.ndarray, ddof: int = 0) -> np.ndarray:
     """
     Standardize array to zero mean and unit variance (z-score normalization).
 
@@ -370,16 +368,17 @@ def winsorize(
     return np.clip(x, lo, hi)
 
 
-#  CONTEXT MANAGERS 
+#  CONTEXT MANAGERS
+
 
 @contextmanager
 def numpy_errstate(**kwargs):
     """
     Context manager for numpy error handling.
-    
+
     Args:
         **kwargs: Numpy error state parameters
-        
+
     Example:
         with numpy_errstate(divide='ignore', invalid='ignore'):
             result = np.divide(a, b)
@@ -396,22 +395,23 @@ def numpy_errstate(**kwargs):
 def pandas_display_options(**kwargs):
     """
     Context manager for pandas display options.
-    
+
     Args:
         **kwargs: Pandas display options
-        
+
     Example:
         with pandas_display_options(max_rows=10, precision=3):
             print(df)
     """
     import pandas as pd
+
     original_options = {}
-    
+
     for key, value in kwargs.items():
         if hasattr(pd, key):
             original_options[key] = getattr(pd, key)
             setattr(pd, key, value)
-    
+
     try:
         yield
     finally:
@@ -419,15 +419,16 @@ def pandas_display_options(**kwargs):
             setattr(pd, key, value)
 
 
-#  TYPE CHECKING 
+#  TYPE CHECKING
+
 
 def is_numeric(x: Any) -> bool:
     """
     Check if value is numeric.
-    
+
     Args:
         x: Value to check
-        
+
     Returns:
         True if numeric
     """
@@ -437,10 +438,10 @@ def is_numeric(x: Any) -> bool:
 def is_integer_array(x: Any) -> bool:
     """
     Check if array contains only integers.
-    
+
     Args:
         x: Array to check
-        
+
     Returns:
         True if all values are integers
     """
@@ -451,10 +452,10 @@ def is_integer_array(x: Any) -> bool:
 def is_binary_array(x: Any) -> bool:
     """
     Check if array contains only binary values (0/1).
-    
+
     Args:
         x: Array to check
-        
+
     Returns:
         True if all values are 0 or 1
     """
@@ -463,63 +464,69 @@ def is_binary_array(x: Any) -> bool:
     return set(unique_vals).issubset({0, 1})
 
 
-#  FILE UTILITIES 
+#  FILE UTILITIES
+
 
 def sanitize_filename(filename: str) -> str:
     """
     Sanitize filename by removing invalid characters.
-    
+
     Args:
         filename: Original filename
-        
+
     Returns:
         Sanitized filename
     """
     import re
+
     # Remove invalid characters
-    sanitized = re.sub(r'[<>:"/\\|?*]', '_', filename)
+    sanitized = re.sub(r'[<>:"/\\|?*]', "_", filename)
     # Remove leading/trailing spaces and dots
-    sanitized = sanitized.strip('. ')
+    sanitized = sanitized.strip(". ")
     # Limit length
     if len(sanitized) > 255:
         name, ext = os.path.splitext(sanitized)
-        sanitized = name[:255 - len(ext)] + ext
-    
+        sanitized = name[: 255 - len(ext)] + ext
+
     return sanitized
 
 
-#  RANDOM UTILITIES 
+#  RANDOM UTILITIES
+
 
 def set_random_seed(seed: Optional[int] = None) -> None:
     """
     Set random seed for reproducibility.
-    
+
     Args:
         seed: Random seed
     """
     if seed is not None:
         np.random.seed(seed)
         import random
+
         random.seed(seed)
 
 
 def generate_random_id(length: int = 8) -> str:
     """
     Generate random ID string.
-    
+
     Args:
         length: Length of ID
-        
+
     Returns:
         Random ID string
     """
     import random
     import string
+
     chars = string.ascii_lowercase + string.digits
-    return ''.join(random.choice(chars) for _ in range(length))
+    return "".join(random.choice(chars) for _ in range(length))
 
 
 # EpiLoader : terminal animation for Episia
+
 
 class EpiLoader:
     """
@@ -545,41 +552,41 @@ class EpiLoader:
             report.save_html("report.html")
     """
 
-    # Gradient: teal → sky → blue → violet → magenta (Episia palette) 
+    # Gradient: teal → sky → blue → violet → magenta (Episia palette)
     _GRADIENT = [
-        (0,   210, 190),   # teal
-        (0,   180, 255),   # sky blue
-        (60,  130, 255),   # electric blue
-        (140,  80, 255),   # violet
-        (200,  50, 220),   # magenta
-        (240,  80, 160),   # rose
+        (0, 210, 190),  # teal
+        (0, 180, 255),  # sky blue
+        (60, 130, 255),  # electric blue
+        (140, 80, 255),  # violet
+        (200, 50, 220),  # magenta
+        (240, 80, 160),  # rose
     ]
 
-    # Wave characters — full block to thin 
-    _BLOCKS   = "█▓▒░ "   # dense → sparse
+    # Wave characters — full block to thin
+    _BLOCKS = "█▓▒░ "  # dense → sparse
     _BLOCKS_ASCII = "#=+-. "
 
-    # Dot pulse for the label 
+    # Dot pulse for the label
     _DOTS = ["   ", ".  ", ".. ", "..."]
 
-    _INTERVAL = 0.07   # seconds per frame
+    _INTERVAL = 0.07  # seconds per frame
 
     def __init__(self, message: str = "Working", width: int = 40):
-        self.message  = message
-        self.width    = max(20, width)
-        self._stop    = threading.Event()
-        self._thread  = threading.Thread(target=self._run, daemon=True)
+        self.message = message
+        self.width = max(20, width)
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
         self._t0: float = 0.0
         self._use_unicode = self._check_unicode()
-        self._use_color   = self._check_color()
+        self._use_color = self._check_color()
 
-    # Context manager 
+    # Context manager
 
     def __enter__(self) -> "EpiLoader":
         self._t0 = time.perf_counter()
         # Always show — even if not a TTY (show once, don't animate)
         if self._is_tty():
-            sys.stdout.write("\n")   # blank line above
+            sys.stdout.write("\n")  # blank line above
             sys.stdout.flush()
             self._thread.start()
         else:
@@ -601,10 +608,10 @@ class EpiLoader:
             tick = "✓" if self._use_unicode else "+"
             if self._use_color:
                 status = f"\033[38;2;0;210;190m{tick}\033[0m  {self.message}"
-                timer  = f"\033[2m{elapsed:.1f}s\033[0m"
+                timer = f"\033[2m{elapsed:.1f}s\033[0m"
             else:
                 status = f"{tick}  {self.message}"
-                timer  = f"{elapsed:.1f}s"
+                timer = f"{elapsed:.1f}s"
             sys.stdout.write(f"  {status}  {timer}\n")
             sys.stdout.flush()
         else:
@@ -613,13 +620,13 @@ class EpiLoader:
             sys.stderr.flush()
         return False
 
-    # Animation loop 
+    # Animation loop
 
     def _run(self) -> None:
         frame = 0
         blocks = self._BLOCKS if self._use_unicode else self._BLOCKS_ASCII
-        n_b    = len(blocks)
-        W      = self.width
+        n_b = len(blocks)
+        W = self.width
 
         while not self._stop.is_set():
             elapsed = time.perf_counter() - self._t0
@@ -631,9 +638,10 @@ class EpiLoader:
                 # Phase: position + time offset = travelling wave
                 phase = (i / W) - (frame * 0.06)
                 import math
+
                 intensity = (math.sin(phase * math.pi * 2) + 1) / 2  # 0..1
                 b_idx = int(intensity * (n_b - 1))
-                ch    = blocks[b_idx]
+                ch = blocks[b_idx]
 
                 if self._use_color:
                     # Map position to gradient colour
@@ -649,14 +657,13 @@ class EpiLoader:
             bar = "".join(bar_chars)
 
             # Label line with pulsing dots and elapsed timer
-            dots  = self._DOTS[dot_idx]
+            dots = self._DOTS[dot_idx]
             label = f"{self.message}{dots}"
             timer = f"{elapsed:.1f}s"
 
             if self._use_color:
                 label_line = (
-                    f"  \033[38;2;160;200;255m{label}\033[0m"
-                    f"  \033[2m{timer}\033[0m"
+                    f"  \033[38;2;160;200;255m{label}\033[0m" f"  \033[2m{timer}\033[0m"
                 )
             else:
                 label_line = f"  {label}  {timer}"
@@ -671,29 +678,38 @@ class EpiLoader:
             frame += 1
             time.sleep(self._INTERVAL)
 
-    # Helpers 
+    # Helpers
 
     @staticmethod
     def _is_tty() -> bool:
         # Also check common IDE/terminal env vars for Windows
         import os
+
         if sys.stdout.isatty():
             return True
         # VS Code integrated terminal, Windows Terminal, PyCharm
-        for var in ("WT_SESSION", "TERM_PROGRAM", "VSCODE_PID",
-                    "PYCHARM_HOSTED", "TERM"):
+        for var in (
+            "WT_SESSION",
+            "TERM_PROGRAM",
+            "VSCODE_PID",
+            "PYCHARM_HOSTED",
+            "TERM",
+        ):
             if os.environ.get(var):
                 return True
         return False
 
     @staticmethod
     def _check_color() -> bool:
-        import os
+        pass
+
         if sys.platform == "win32":
             try:
                 import ctypes
+
                 ctypes.windll.kernel32.SetConsoleMode(
-                    ctypes.windll.kernel32.GetStdHandle(-11), 7)
+                    ctypes.windll.kernel32.GetStdHandle(-11), 7
+                )
                 return True
             except Exception:
                 return False
@@ -701,7 +717,8 @@ class EpiLoader:
 
     @staticmethod
     def _check_unicode() -> bool:
-        import os
+        pass
+
         enc = getattr(sys.stdout, "encoding", "") or ""
         if "utf" in enc.lower():
             return True
@@ -709,6 +726,7 @@ class EpiLoader:
         if sys.platform == "win32":
             try:
                 import ctypes
+
                 return ctypes.windll.kernel32.GetConsoleOutputCP() == 65001
             except Exception:
                 return False
@@ -716,8 +734,10 @@ class EpiLoader:
 
     @staticmethod
     def _lerp(stops, t: float):
-        if t <= 0: return stops[0]
-        if t >= 1: return stops[-1]
+        if t <= 0:
+            return stops[0]
+        if t >= 1:
+            return stops[-1]
         n = len(stops) - 1
         i = min(int(t * n), n - 1)
         lt = t * n - i
