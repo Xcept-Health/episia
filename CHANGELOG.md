@@ -28,6 +28,8 @@ functions below, please rerun your analyses.
 - **Logistic regression**: the Newton method had a sign error and diverged;
   convergence flags are now correct and a warning is raised when the fit does
   not converge (#14).
+- **Population attributable fraction**: Levin's formula now uses the proportion
+  of the population exposed (it used the proportion of cases exposed) (#14).
 - **Likelihood-ratio intervals** when LR+ < 1 or LR- > 1, the **Fleiss**
   continuity correction, and the **Yates** correction, now capped as in R and
   SciPy (#14).
