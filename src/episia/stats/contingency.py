@@ -609,19 +609,25 @@ class Table2x2:
         """
         Attributable fraction in the population (PAF).
 
-        PAF = Pe * (RR - 1) / (Pe * (RR - 1) + 1)
+        Levin's formula, with Pe the proportion of the whole population
+        that is exposed, (a + c) / N:
 
-        where Pe = proportion of cases that are exposed = a / (a + b).
+            PAF = Pe * (RR - 1) / (Pe * (RR - 1) + 1)
+
+        For a 2x2 table this equals (I - I0) / I, where I is the overall
+        risk and I0 the risk among the unexposed, and Miettinen's
+        Pc * (RR - 1) / RR with Pc = a / (a + b). Negative when the
+        exposure is protective.
 
         Returns:
-            Population attributable fraction (range: -∞ to 1)
+            Population attributable fraction (range: -inf to 1)
         """
-        total_cases = self.total_cases
-        if total_cases == 0:
+        n = self.total
+        if n == 0 or self.total_cases == 0:
             return 0.0
-        pe = self.a / total_cases  # proportion exposed among cases
+        pe = (self.a + self.c) / n  # proportion of the population exposed
         rr = self.risk_ratio().estimate
-        if rr <= 0 or np.isinf(rr):
+        if not np.isfinite(rr) or rr <= 0:
             return 0.0
         return pe * (rr - 1) / (pe * (rr - 1) + 1)
 

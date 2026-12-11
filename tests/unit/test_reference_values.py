@@ -502,3 +502,17 @@ def test_cori_estimator_recovers_r_on_a_renewal_process(true_r):
         incidence[t] = true_r * sum(incidence[t - s] * w[s - 1] for s in range(1, t + 1))
     rt = reproductive_number(incidence, serial_interval=mean, serial_interval_sd=sd)
     assert rt[60] == pytest.approx(true_r, rel=0.02)
+
+
+# Population attributable fraction (#14): checked against its definition,
+# (I - I0) / I, and against Miettinen's case-based formula.
+@pytest.mark.parametrize("a,b,c,d", [(40, 10, 20, 30), (12, 87, 2988, 2913), (30, 10, 70, 90)])
+def test_population_attributable_fraction_definition(a, b, c, d):
+    table = Table2x2(a, b, c, d)
+    n = a + b + c + d
+    overall_risk, unexposed_risk = (a + b) / n, b / (b + d)
+    expected = (overall_risk - unexposed_risk) / overall_risk
+    rr = (a / (a + c)) / (b / (b + d))
+    paf = table.attributable_fraction_population()
+    assert paf == pytest.approx(expected, rel=1e-12)
+    assert paf == pytest.approx(a / (a + b) * (rr - 1) / rr, rel=1e-12)
