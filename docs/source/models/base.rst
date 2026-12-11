@@ -31,8 +31,14 @@ Examples
 Creating a custom model::
 
     from episia.models.base import CompartmentalModel
+    from dataclasses import dataclass
     from episia.models.parameters import ModelParameters
     import numpy as np
+
+    @dataclass
+    class SISParameters(ModelParameters):
+        beta: float = 0.3
+        gamma: float = 0.1
 
     class SISModel(CompartmentalModel):
         @property
@@ -41,7 +47,7 @@ Creating a custom model::
         
         def _initial_state(self):
             p = self.parameters
-            return np.array([p.S0, p.I0])
+            return np.array([p.N - p.I0, p.I0])
         
         def _derivatives(self, t, y):
             S, I = y
@@ -62,6 +68,6 @@ Creating a custom model::
                 "steady_state": float(I[-1])
             }
 
-    params = ModelParameters(N=1000, I0=10, t_span=(0, 100))
+    params = SISParameters(N=1000, I0=10, t_span=(0, 100))
     model = SISModel(params)
     result = model.run()

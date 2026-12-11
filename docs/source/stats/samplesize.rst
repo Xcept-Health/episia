@@ -88,6 +88,8 @@ Diagnostic test study::
 
 Cross-sectional survey::
 
+    from episia.stats.samplesize import sample_size_single_proportion
+
     result = sample_size_single_proportion(
         expected_proportion=0.5,
         precision=0.03,

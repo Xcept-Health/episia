@@ -14,7 +14,7 @@
 [![Reference tests](https://img.shields.io/badge/Checked%20against-statsmodels%20%C2%B7%20SciPy%20%C2%B7%20R-brightgreen?style=flat-square)](https://github.com/Xcept-Health/episia/blob/main/examples/validation.ipynb)
 [![Documentation](https://img.shields.io/badge/Docs-ReadTheDocs-blue?style=flat-square&logo=readthedocs)](https://episia.readthedocs.io/en/latest/)
 [![Website](https://img.shields.io/badge/Website-xcept--health.github.io%2Fepisia-2997ff?style=flat-square)](https://xcept-health.github.io/episia)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.19429374-blue?style=flat-square)](https://doi.org/10.5281/zenodo.19429374)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.19429373-blue?style=flat-square)](https://doi.org/10.5281/zenodo.19429373)
 [![Preprint](https://img.shields.io/badge/Preprint-medRxiv-B31B1B?style=flat-square)](https://doi.org/10.64898/2026.04.17.26350337)
 [![Status](https://img.shields.io/badge/Status-Alpha-yellow?style=flat-square)](https://github.com/Xcept-Health/episia/releases)
 
@@ -293,8 +293,8 @@ If you use Episia in your research, please cite it as:
   author = {Ouedraogo, Fildouindé Ariel Shadrac},
   title = {Episia: Open-source epidemiology and biostatistics for {P}ython},
   year = {2026},
-  doi = {10.5281/zenodo.19429374},
-  url = {https://doi.org/10.5281/zenodo.19429374},
+  doi = {10.5281/zenodo.19429373},
+  url = {https://doi.org/10.5281/zenodo.19429373},
   note = {Source code: https://github.com/Xcept-Health/episia},
   version = {0.1.4},
   organization = {Xcept-Health},
@@ -305,19 +305,19 @@ If you use Episia in your research, please cite it as:
 **Vancouver:**
 
 ```
-Ouedraogo FAS. Episia: Open-source epidemiology and biostatistics for Python [Computer software]. Version 0.1.4. Ouagadougou: Xcept-Health; 2026. Available from: https://doi.org/10.5281/zenodo.19429374
+Ouedraogo FAS. Episia: Open-source epidemiology and biostatistics for Python [Computer software]. Version 0.1.4. Ouagadougou: Xcept-Health; 2026. Available from: https://doi.org/10.5281/zenodo.19429373
 ```
 
 **APA:**
 
 ```
-Ouedraogo, F. A. S. (2026). Episia: Open-source epidemiology and biostatistics for Python (Version 0.1.4) [Computer software]. Xcept-Health. https://doi.org/10.5281/zenodo.19429374
+Ouedraogo, F. A. S. (2026). Episia: Open-source epidemiology and biostatistics for Python (Version 0.1.4) [Computer software]. Xcept-Health. https://doi.org/10.5281/zenodo.19429373
 ```
 
 **MLA:**
 
 ```
-Ouedraogo, Fildouindé Ariel Shadrac. "Episia: Open-source epidemiology and biostatistics for Python." Version 0.1.4, Xcept-Health, 2026, https://doi.org/10.5281/zenodo.19429374.
+Ouedraogo, Fildouindé Ariel Shadrac. "Episia: Open-source epidemiology and biostatistics for Python." Version 0.1.4, Xcept-Health, 2026, https://doi.org/10.5281/zenodo.19429373.
 ```
 
 ---

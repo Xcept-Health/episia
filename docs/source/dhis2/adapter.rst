@@ -21,11 +21,17 @@ Examples
 Using the adapter standalone::
 
     from episia.dhis2 import DHIS2Adapter
-    import json
 
-    # Load previously fetched DHIS2 data
-    with open("dhis2_response.json") as f:
-        response = json.load(f)
+    # A previously fetched /api/analytics response (here a small example)
+    response = {
+        "headers": [{"name": "dx"}, {"name": "pe"}, {"name": "ou"}, {"name": "value"}],
+        "rows": [
+            ["FTRrcoaog83", "2024W01", "ImspTQPwCqd", "12"],
+            ["FTRrcoaog83", "2024W02", "ImspTQPwCqd", "18"],
+            ["cYeuwXTCPkU", "2024W01", "ImspTQPwCqd", "1"],
+            ["cYeuwXTCPkU", "2024W02", "ImspTQPwCqd", "2"],
+        ],
+    }
 
     adapter = DHIS2Adapter()
 
@@ -40,9 +46,11 @@ Using the adapter standalone::
 
 Working with dataValueSets::
 
-    # Convert dataValueSets response to DataFrame
-    with open("data_values.json") as f:
-        data_values = json.load(f)
+    # Convert a /api/dataValueSets response to a DataFrame
+    data_values = {"dataValues": [
+        {"dataElement": "FTRrcoaog83", "period": "202401", "orgUnit": "ImspTQPwCqd", "value": "25"},
+        {"dataElement": "FTRrcoaog83", "period": "202402", "orgUnit": "ImspTQPwCqd", "value": "31"},
+    ]}
 
     df = adapter.from_data_value_sets(data_values)
     print(df.head())

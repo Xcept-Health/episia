@@ -21,6 +21,7 @@ Examples
 
 Basic connection and data fetching::
 
+    # Needs access to a DHIS2 server (not run by the documentation check)
     from episia.dhis2 import DHIS2Client
 
     # Connect to DHIS2 demo instance
@@ -46,6 +47,7 @@ Basic connection and data fetching::
 
 Fetching with deaths data::
 
+    # Needs access to a DHIS2 server (not run by the documentation check)
     ds = client.to_dataset(
         data_element   = "FTRrcoaog83",   # Cases
         deaths_element = "cYeuwXTCPkU",   # Deaths
@@ -57,6 +59,7 @@ Fetching with deaths data::
 
 District-level data::
 
+    # Needs access to a DHIS2 server (not run by the documentation check)
     # Fetch data for all districts under the national level
     ds = client.to_dataset_by_district(
         data_element = "FTRrcoaog83",
@@ -71,6 +74,7 @@ District-level data::
 
 Advanced usage with raw API calls::
 
+    # Needs access to a DHIS2 server (not run by the documentation check)
     # List organisation units
     org_units = client.list_org_units(level=2)  # Regions
     for ou in org_units:

@@ -8,7 +8,7 @@ authors:
 title: "Episia: Open-source epidemiology and biostatistics for Python"
 version: 0.1.4
 date-released: 2026-12-11
-doi: 10.5281/zenodo.19429374
+doi: 10.5281/zenodo.19429373
 url: "https://github.com/Xcept-Health/episia"
 license: MIT
 keywords:

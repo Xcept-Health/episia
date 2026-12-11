@@ -94,14 +94,20 @@ Using data utilities::
 
 Using context managers::
 
+    import numpy as np
     from episia.core.utilities import numpy_errstate
+
+    a = np.array([1.0, 0.0])
+    b = np.array([0.0, 0.0])
     
     with numpy_errstate(divide='ignore', invalid='ignore'):
         result = np.divide(a, b)  # No warnings
 
 Terminal animation::
 
+    from episia import epi
     from episia.core.utilities import EpiLoader
-    
+
+    model = epi.seir(N=1_000_000, I0=10, E0=50, beta=0.35, sigma=1/5.2, gamma=1/14)
     with EpiLoader("Running SEIR model"):
         result = model.run()  # Shows animated progress

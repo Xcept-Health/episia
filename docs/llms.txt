@@ -7,7 +7,7 @@
 - Docs: https://episia.readthedocs.io
 - PyPI: https://pypi.org/project/episia/
 - Preprint: https://doi.org/10.64898/2026.04.17.26350337
-- DOI (software): https://doi.org/10.5281/zenodo.19429374
+- DOI (software): https://doi.org/10.5281/zenodo.19429373
 - License: MIT
 - Python: 3.9+
 - Version: 0.1.1
@@ -325,7 +325,7 @@ python -m episia
   author  = {Ouedraogo, Fildouindé Ariel Shadrac},
   title   = {Episia: Open-source epidemiology and biostatistics for Python},
   year    = {2026},
-  doi     = {10.5281/zenodo.19429374},
+  doi     = {10.5281/zenodo.19429373},
   version = {0.1.1},
 }
 ```

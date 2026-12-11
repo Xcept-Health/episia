@@ -38,6 +38,13 @@ jobs:
         run: |
           pytest tests/ -v --cov=episia --cov-report=xml --cov-report=term-missing
 
+      - name: Run docstring examples
+        run: pytest --doctest-modules src/episia -q
+
+      - name: Run the documentation examples
+        if: matrix.python-version == '3.12'
+        run: python docs/check_snippets.py
+
       - name: Upload coverage report
         if: matrix.python-version == '3.12'
         uses: actions/upload-artifact@v4

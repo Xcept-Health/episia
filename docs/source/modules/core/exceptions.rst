@@ -72,7 +72,8 @@ Examples
 
 Using exceptions for error handling::
 
-    from episia.core.exceptions import ValidationError, WarningManager
+    from episia.core.exceptions import WarningManager
+    from episia.core.validator import ValidationError, validate_2x2_table
     
     try:
         # Some validation that might fail

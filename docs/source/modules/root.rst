@@ -18,6 +18,7 @@ The recommended entry point is the unified ``epi`` interface:
 
     # Unified API
     model = epi.seir(N=1_000_000, I0=10, E0=50, beta=0.35, sigma=1/5.2, gamma=1/14)
+    result = model.run()
     rr = epi.risk_ratio(a=40, b=10, c=20, d=30)
     report = epi.report(result)
 
@@ -171,9 +172,16 @@ Direct imports for advanced usage::
     set_theme("dark")
 
     # Load surveillance data
+    import numpy as np
+    import pandas as pd
+    pd.DataFrame({"date": pd.date_range("2024-01-01", periods=8, freq="W-MON"),
+                  "cases": [3, 5, 4, 7, 12, 9, 6, 4]}).to_csv("cases.csv", index=False)
     ds = SurveillanceDataset.from_csv("cases.csv")
 
     # ROC analysis
+    rng = np.random.default_rng(0)
+    y_true = rng.integers(0, 2, 200)
+    y_scores = y_true + rng.normal(0, 1, 200)
     roc_result = roc_analysis(y_true, y_scores)
 
 Version check::

@@ -61,11 +61,21 @@ Fitting an SIR model to weekly case counts::
 
 Fitting multiple compartments (SEIRD)::
 
-    # Fit to both cases and deaths
+    # Fit to the number infectious and the cumulative deaths at once
+    from episia.models import SEIRDModel
+    from episia.models.parameters import SEIRDParameters
+
+    # Daily observations, simulated here with beta = 0.4 and mu = 0.01
+    true = SEIRDModel(SEIRDParameters(N=1e6, I0=10, E0=50, beta=0.4, sigma=1/5.2,
+                                      gamma=0.1, mu=0.01, t_span=(0, 200))).run()
+    days = np.arange(0, 200, 7)
+    observed_infectious = np.interp(days, true.t, true.compartments["I"])
+    observed_deaths = np.interp(days, true.t, true.compartments["D"])
+
     calibrator = ModelCalibrator(
         model_class=SEIRDModel,
         param_class=SEIRDParameters,
-        fixed_params={'N': 1e6, 'I0': 10, 'E0': 50, 't_span': (0, 200)},
+        fixed_params={'N': 1e6, 'I0': 10, 'E0': 50, 'sigma': 1/5.2, 'gamma': 0.1, 't_span': (0, 200)},
         fit_params={
             'beta': (0.1, 1.0),
             'mu': (0.001, 0.1)    # Mortality rate
@@ -75,7 +85,7 @@ Fitting multiple compartments (SEIRD)::
     result = calibrator.fit(
         t_observed=days,
         observed={
-            'I': observed_cases,
+            'I': observed_infectious,
             'D': observed_deaths
         }
     )

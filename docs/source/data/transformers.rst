@@ -44,58 +44,64 @@ Functions
 Examples
 --------
 
+The examples below build their own data, so they run as they are, in order.
+
+Sample data::
+
+    import numpy as np
+    import pandas as pd
+
+    rng = np.random.default_rng(0)
+    df = pd.DataFrame({
+        "date": pd.date_range("2024-01-01", periods=50, freq="D"),
+        "district": rng.choice(["A", "B", "C"], 50),
+        "disease": rng.choice(["malaria", "measles"], 50),
+        "age": rng.integers(1, 80, 50),
+        "bmi": rng.normal(22, 3, 50),
+        "cases": rng.poisson(10, 50),
+    })
+
 Date transformation::
 
     from episia.data.transformers import DateTransformer
 
-    transformer = DateTransformer(date_columns=['date_col'], extract_features=True)
+    transformer = DateTransformer(date_columns=["date"], extract_features=True)
     df_transformed = transformer.fit_transform(df)
-    # New columns: date_col_year, date_col_month, date_col_day, etc.
+    # New columns: date_year, date_month, date_day, ...
 
 Categorical encoding::
 
     from episia.data.transformers import CategoricalTransformer
 
-    transformer = CategoricalTransformer(
-        categorical_columns=['district', 'disease'],
-        encoding='onehot'
-    )
+    transformer = CategoricalTransformer(categorical_columns=["district", "disease"], encoding="onehot")
     df_encoded = transformer.fit_transform(df)
 
 Outlier handling::
 
     from episia.data.transformers import OutlierTransformer
 
-    transformer = OutlierTransformer(
-        numeric_columns=['age', 'bmi'],
-        method='iqr',
-        threshold=1.5,
-        action='clip'
-    )
+    transformer = OutlierTransformer(numeric_columns=["age", "bmi"], method="iqr", threshold=1.5, action="clip")
     df_cleaned = transformer.fit_transform(df)
 
 Feature engineering::
 
     from episia.data.transformers import FeatureEngineer
 
-    transformer = FeatureEngineer()
-    df_features = transformer.fit_transform(df)
-    # Creates age_groups, bmi categories, interaction terms
+    df_features = FeatureEngineer().fit_transform(df)
 
 Pipeline creation::
 
-    from episia.data.transformers import create_pipeline, DateTransformer, CategoricalTransformer
+    from episia.data.transformers import create_pipeline
 
     pipeline = create_pipeline([
-        DateTransformer(date_columns=['date']),
-        CategoricalTransformer(categorical_columns=['district']),
-        OutlierTransformer(numeric_columns=['cases'])
+        DateTransformer(date_columns=["date"]),
+        CategoricalTransformer(categorical_columns=["district"]),
+        OutlierTransformer(numeric_columns=["cases"]),
     ])
-
     df_processed = pipeline(df)
 
 Normalization::
 
     from episia.data.transformers import normalize_data
 
-    df_norm = normalize_data(df, columns=['age', 'bmi'], method='standard')
+    df_norm = normalize_data(df, columns=["age", "bmi"], method="standard")

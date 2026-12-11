@@ -49,6 +49,7 @@ Quarterly range::
 Using it with the DHIS2 client to fetch a full year of monthly malaria
 case counts::
 
+    # Needs access to a DHIS2 server (not run by the documentation check)
     from episia.dhis2 import DHIS2Client
     from episia.dhis2.periods import period_range
 

@@ -54,6 +54,7 @@ come from the DHIS2 demo database, where they are not the diseases named by
 the keys: DHIS2 UIDs are specific to each instance, so replace them with the
 UIDs of your own instance (Maintenance app, or ``/api/dataElements``)::
 
+    # Needs access to a DHIS2 server (not run by the documentation check)
     from episia.dhis2.constants import WHO_AFRO_ELEMENTS
     from episia.dhis2 import DHIS2Client
 

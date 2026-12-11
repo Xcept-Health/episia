@@ -59,7 +59,7 @@ Mortality modeling::
     total_deaths = result.compartments['D'][-1]
     print(f"Total deaths: {total_deaths:,.0f}")
     print(f"CFR: {params.cfr:.1%}")
-    print(f"Attack rate: {result.metadata['metrics']['attack_rate']:.1%}")
+    print(f"Attack rate: {result.final_size:.1%}")  # deaths included
 
     result.plot().show()
 

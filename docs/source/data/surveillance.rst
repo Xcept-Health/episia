@@ -35,66 +35,65 @@ Functions
 Examples
 --------
 
+The examples below build their own data, so they run as they are, in order.
+
 Creating a surveillance dataset::
 
-    from episia.data.surveillance import SurveillanceDataset
+    import numpy as np
+    import pandas as pd
+    from episia.data.surveillance import AlertEngine, SurveillanceDataset
 
-    # From CSV
+    # Four years of weekly case counts in two districts
+    rng = np.random.default_rng(0)
+    weeks = pd.date_range("2020-01-06", "2023-12-25", freq="W-MON")
+    df = pd.DataFrame({
+        "week": np.tile(weeks, 2),
+        "cases": rng.poisson(20, 2 * len(weeks)),
+        "district": np.repeat(["Centre", "Nord"], len(weeks)),
+        "disease": "meningitis",
+    })
+    df.to_csv("meningitis.csv", index=False)
+
     ds = SurveillanceDataset.from_csv(
-        "meningite_2024.csv",
-        date_col="semaine",
-        cases_col="cas",
+        "meningitis.csv",
+        date_col="week",
+        cases_col="cases",
         district_col="district",
-        disease_col="maladie"
+        disease_col="disease",
     )
 
-    # Basic information
     print(f"Total cases: {ds.total_cases}")
     print(f"Date range: {ds.date_range}")
     print(f"Districts: {ds.districts}")
 
 Data aggregation::
 
-    # Aggregate weekly
     weekly = ds.aggregate(freq="W")
-
-    # Aggregate by district and week
-    stratified = ds.aggregate(freq="W", group_by=["district"])
+    by_district = ds.aggregate(freq="W", group_by=["district"])
 
 Epidemiological metrics::
 
-    # Attack rate
-    ar = ds.attack_rate(population=1000000, per=100000)
+    ar = ds.attack_rate(population=1_000_000, per=100_000)
+    weekly_ar = ds.weekly_attack_rates(population=1_000_000)
 
-    # Weekly attack rates
-    weekly_ar = ds.weekly_attack_rates(population=1000000)
-
-    # Endemic channel
+    # Endemic channel: percentiles of the weekly totals of past years
     channel = ds.endemic_channel(historical_years=[2020, 2021, 2022])
-    print(f"P75 threshold: {channel['p_high']}")
+    print(channel["p_high"][:5])
 
 Alert detection::
 
-    # Create alert engine
     engine = AlertEngine(ds)
+    alerts = engine.run(threshold=50, zscore_threshold=2.0, use_endemic_channel=True)
 
-    # Run alerts
-    alerts = engine.run(
-        threshold=50,
-        zscore_threshold=2.0,
-        use_endemic_channel=True
-    )
-
-    for alert in alerts:
+    for alert in alerts[:5]:
         print(f"{alert.period}: {alert.severity} - {alert.message}")
 
-    # Alert summary
     summary = engine.alert_summary(alerts)
-    print(f"Alerts by severity: {summary['severity_counts']}")
+    print(summary)
 
-DHIS2 integration::
+DHIS2 exports::
 
     from episia.data.surveillance import from_dhis2_csv
 
-    # Load DHIS2 export
-    ds = from_dhis2_csv("dhis2_export.csv")
+    # A CSV exported from DHIS2 (Data Visualizer > Download > CSV)
+    # ds = from_dhis2_csv("dhis2_export.csv")

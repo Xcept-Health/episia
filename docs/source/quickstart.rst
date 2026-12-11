@@ -82,6 +82,7 @@ manual CSV exports.
 
 .. code-block:: python
 
+    # Needs access to a DHIS2 server (not run by the documentation check)
     from episia.dhis2 import DHIS2Client
 
     # Connect to DHIS2 demo instance
