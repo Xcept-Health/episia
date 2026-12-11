@@ -30,16 +30,15 @@
 
 ## Overview
 
-Episia is a Python library for epidemiologists, public health researchers, and biostatisticians. It provides a unified, validated set of tools covering the full analytical workflow from raw surveillance data to statistical analysis, epidemic modeling, and automated report generation.
+Episia is a Python library for field epidemiology. It covers the everyday work of an outbreak investigation or a surveillance unit, from raw surveillance data to measures of association, epidemic models and reports, and it works without a connection. It was born in Ouagadougou, Burkina Faso, where analyses often run on one laptop with an unreliable connection, and is built for that reality wherever it happens.
 
 Covering the classical measures of [OpenEpi](https://openepi.com), Episia adds compartmental epidemic models (SIR/SEIR/SEIRD), Monte Carlo sensitivity analysis, and a modern Python API designed to be both approachable and production-grade.
 
 **Designed for:**
 
-- Field epidemiologists and biostatisticians working in resource-limited settings
-- Public health researchers in Africa and around the world
-- Students and academics in epidemiology and biostatistics
-- Developers building health analytics applications
+- Surveillance and outbreak teams: epidemiologists in ministries of health, district teams, NGOs and field missions
+- Teachers and trainees in field epidemiology training programmes and public health schools
+- Public health data teams who already work in Python and want epidemiological measures and DHIS2 data in their pipelines
 
 **Key properties:**
 

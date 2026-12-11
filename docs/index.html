@@ -1,1352 +1,1015 @@
-
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="google-site-verification" content="rLYcnEX4tC27L9R8HP97bcyCUuqN9OMfPPQ5QylapKY" />
-  <title>Episia - Python Epidemiological Toolkit</title>
+  <title>Episia: field epidemiology in Python</title>
+  <meta name="description" content="Open-source Python library for field epidemiology: measures of association, surveillance alerts, epidemic models, DHIS2 import and offline reports, checked against statsmodels, SciPy and R. Try it in your browser.">
+  <meta name="theme-color" content="#000000" id="theme-color">
+  <meta property="og:title" content="Episia: field epidemiology in Python">
+  <meta property="og:description" content="Measures of association, surveillance alerts, epidemic models and offline reports in one Python library. Try it in your browser, nothing to install.">
+  <meta property="og:url" content="https://xcept-health.github.io/episia">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23000'/%3E%3Cpath d='M70 18H50a32 32 0 0 0 0 64h8' fill='none' stroke='%23fff' stroke-width='8' stroke-linecap='round'/%3E%3Cpath d='M38 42h26M38 58h18' stroke='%23fff' stroke-width='8' stroke-linecap='round'/%3E%3Ccircle cx='69' cy='78' r='6' fill='none' stroke='%23E8692C' stroke-width='4.5'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Serif:ital@0;1&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    try { var s = localStorage.getItem("episia-theme"); } catch (e) {}
+    document.documentElement.dataset.theme = s || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  </script>
   <style>
     :root {
-      --teal:      #2997ff;
-      --teal-dim:  rgba(41,151,255,0.10);
-      --teal-glow: rgba(41,151,255,0.35);
-      --amber:     #f5a623;
-      --red:       #e05c5c;
-      --green:     #00c8b4;
-      --mono: 'IBM Plex Mono', monospace;
-      --sans: 'Sora', sans-serif;
-      --serif: 'Instrument Serif', serif;
-      --radius: 10px;
-    }
-    [data-theme="dark"] {
-      --bg:          #03080f;
-      --bg2:         #070f1a;
-      --surface:     #0a1525;
-      --border:      rgba(41,151,255,0.14);
-      --border-soft: rgba(41,151,255,0.07);
-      --text:        #eef2f7;
-      --text-dim:    #5c7a96;
-      --text-mid:    #8aa8c4;
-      --nav-bg:      rgba(3,8,15,0.75);
-      --grid-line:   rgba(41,151,255,0.06);
-      --card-hover:  rgba(10,25,45,0.95);
-      --nb-cell:     rgba(0,0,0,0.25);
-      --nb-out:      rgba(0,0,0,0.18);
-      --kw:  #c792ea;
-      --fn:  #82aaff;
-      --st:  #c3e88d;
-      --cm:  #3d5a72;
-      --nm:  #f5a623;
-      --glow-hero: rgba(41,151,255,0.07);
-    }
-    [data-theme="light"] {
-      --bg:          #f7f9fc;
-      --bg2:         #ffffff;
-      --surface:     #ffffff;
-      --border:      rgba(0,80,180,0.14);
-      --border-soft: rgba(0,80,180,0.06);
-      --text:        #0d1a2a;
-      --text-dim:    #6b8aaa;
-      --text-mid:    #3a5a7a;
-      --nav-bg:      rgba(247,249,252,0.85);
-      --grid-line:   rgba(0,80,180,0.05);
-      --card-hover:  #f0f5ff;
-      --nb-cell:     rgba(0,80,180,0.03);
-      --nb-out:      rgba(0,80,180,0.05);
-      --kw:  #7c3aed;
-      --fn:  #1d4ed8;
-      --st:  #166534;
-      --cm:  #94a3b8;
-      --nm:  #b45309;
-      --glow-hero: rgba(41,151,255,0.04);
-      --teal: #0077e6;
-      --teal-dim: rgba(0,119,230,0.08);
-      --teal-glow: rgba(0,119,230,0.25);
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body {
-      font-family: var(--sans);
-      background: var(--bg);
-      color: var(--text);
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-      transition: background 0.35s ease, color 0.35s ease;
-    }
-    /* NAV */
-    nav {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 1rem 2.5rem;
-      background: var(--nav-bg);
-      backdrop-filter: blur(20px) saturate(1.4);
-      border-bottom: 1px solid var(--border);
-      transition: background 0.35s, border-color 0.35s;
-    }
-    .nav-logo { font-family: var(--mono); font-size: 1.05rem; font-weight: 600; color: var(--text); }
-    .nav-logo span { color: var(--teal); }
-    .nav-center {
-      display: flex; gap: 2rem; list-style: none;
-      position: absolute; left: 50%; transform: translateX(-50%);
-    }
-    .nav-center a {
-      font-family: var(--mono); font-size: 0.75rem;
-      color: var(--text-dim); text-decoration: none;
-      letter-spacing: 0.06em; text-transform: uppercase;
-      transition: color 0.2s;
-      padding: 0.25rem 0;
-      border-bottom: 1px solid transparent;
-    }
-    .nav-center a:hover { color: var(--teal); border-bottom-color: var(--teal); }
-    .nav-right { display: flex; align-items: center; gap: 0.75rem; }
-    .theme-toggle {
-      width: 36px; height: 20px;
-      background: var(--border); border: 1px solid var(--border);
-      border-radius: 10px; cursor: pointer; position: relative; transition: background 0.3s;
-    }
-    .theme-toggle::after {
-      content: ''; position: absolute; top: 2px; left: 2px;
-      width: 14px; height: 14px; border-radius: 50%;
-      background: var(--teal);
-      transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
-    }
-    [data-theme="light"] .theme-toggle::after { transform: translateX(16px); }
-    .nav-github {
-      display: flex; align-items: center; gap: 0.45rem;
-      font-family: var(--mono); font-size: 0.75rem;
-      color: var(--bg); background: var(--teal);
-      padding: 0.45rem 1rem; border-radius: 4px;
-      text-decoration: none; font-weight: 600;
-      transition: box-shadow 0.2s, opacity 0.2s;
-    }
-    .nav-github:hover { box-shadow: 0 0 16px var(--teal-glow); opacity: 0.9; }
-    /* HERO */
-    .hero {
-      min-height: 100vh;
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      padding: 7rem 2rem 4rem;
-      position: relative; overflow: hidden; z-index: 1;
-    }
-    .hero-glow {
-      position: absolute; top: 40%; left: 50%;
-      transform: translate(-50%,-50%);
-      width: 900px; height: 600px;
-      background: radial-gradient(ellipse, var(--glow-hero) 0%, transparent 65%);
-      pointer-events: none;
-    }
-    .hero-badge {
-      font-family: var(--mono); font-size: 0.7rem; color: var(--teal);
-      border: 1px solid var(--border); padding: 0.3rem 0.9rem; border-radius: 2rem;
-      margin-bottom: 2rem; letter-spacing: 0.12em; text-transform: uppercase;
-      background: var(--teal-dim); animation: fadeUp 0.6s ease both;
-      display: flex; align-items: center; gap: 0.5rem;
-    }
-    .hero-title {
-      font-size: clamp(2.8rem, 7vw, 5.5rem); font-weight: 800;
-      text-align: center; letter-spacing: -0.04em; line-height: 1.0;
-      margin-bottom: 1.5rem; animation: fadeUp 0.7s 0.1s ease both;
-      position: relative; z-index: 1;
-    }
-    .hero-title .accent { color: var(--teal); }
-    .hero-sub {
-      font-size: 1.05rem; color: var(--text-dim); text-align: center;
-      max-width: 540px; line-height: 1.75; margin-bottom: 2.5rem; font-weight: 300;
-      animation: fadeUp 0.7s 0.2s ease both; position: relative; z-index: 1;
-    }
-    .hero-stats {
-      display: flex; gap: 2.5rem; margin-bottom: 2.5rem;
-      animation: fadeUp 0.7s 0.25s ease both; position: relative; z-index: 1;
-    }
-    .hero-stat { text-align: center; }
-    .hero-stat-n {
-      font-family: var(--mono); font-size: 1.6rem; font-weight: 600;
-      color: var(--teal); line-height: 1; display: block; margin-bottom: 0.25rem;
-    }
-    .hero-stat-l { font-size: 0.72rem; color: var(--text-dim); letter-spacing: 0.06em; }
-    .hero-stat-sep { width: 1px; background: var(--border); align-self: stretch; }
-    .hero-actions {
-      display: flex; gap: 0.85rem; flex-wrap: wrap; justify-content: center;
-      margin-bottom: 4rem; animation: fadeUp 0.7s 0.3s ease both;
-      position: relative; z-index: 1;
-    }
-    .btn-primary {
-      display: inline-flex; align-items: center; gap: 0.5rem;
-      background: var(--teal); color: var(--bg);
-      font-family: var(--mono); font-size: 0.82rem; font-weight: 600;
-      padding: 0.8rem 1.6rem; border-radius: 5px; text-decoration: none;
-      transition: box-shadow 0.2s, transform 0.15s;
-    }
-    .btn-primary:hover { box-shadow: 0 0 24px var(--teal-glow); transform: translateY(-1px); }
-    .btn-secondary {
-      display: inline-flex; align-items: center; gap: 0.5rem;
-      border: 1px solid var(--border); color: var(--text);
-      font-family: var(--mono); font-size: 0.82rem;
-      padding: 0.8rem 1.6rem; border-radius: 5px;
-      text-decoration: none; background: var(--teal-dim);
-      transition: border-color 0.2s, background 0.2s;
-    }
-    .btn-secondary:hover { border-color: var(--teal); background: rgba(41,151,255,0.15); }
-    /* HERO CHART */
-    .hero-chart {
-      width: 100%; max-width: 840px;
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 1.25rem;
-      position: relative; z-index: 1; animation: fadeUp 0.8s 0.4s ease both;
-      box-shadow: 0 0 80px rgba(41,151,255,0.05), 0 32px 80px rgba(0,0,0,0.35);
-      transition: background 0.35s, border-color 0.35s;
-    }
-    [data-theme="light"] .hero-chart { box-shadow: 0 0 40px rgba(41,151,255,0.04), 0 8px 40px rgba(0,0,0,0.08); }
-    .chart-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem; }
-    .chart-dots { display: flex; gap: 5px; }
-    .chart-dots span { width: 10px; height: 10px; border-radius: 50%; }
-    .dot-r{background:#e05c5c;} .dot-y{background:#f5a623;} .dot-g{background:#00c8b4;}
-    .chart-label { font-family: var(--mono); font-size: 0.68rem; color: var(--text-dim); letter-spacing: 0.06em; }
-    .chart-legend { display: flex; gap: 1rem; }
-    .legend-item { display: flex; align-items: center; gap: 0.35rem; font-family: var(--mono); font-size: 0.68rem; color: var(--text-dim); }
-    .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
-    canvas#seir-canvas { width: 100%; height: 200px; display: block; }
-    /* INSTALL STRIP */
-    .install-strip {
-      background: var(--surface);
-      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
-      padding: 0.9rem 0; overflow: hidden; white-space: nowrap;
-      position: relative; z-index: 1; transition: background 0.35s;
-    }
-    .install-inner {
-      display: inline-flex; align-items: center; gap: 2.5rem;
-      animation: marquee 35s linear infinite;
-      font-family: var(--mono); font-size: 0.78rem; color: var(--text-dim);
-    }
-    .install-inner .hi { color: var(--teal); }
-    .install-inner .sep { color: var(--border); }
-    @keyframes marquee { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
-    /* LAYOUT */
-    .section { padding: 6rem 2rem; position: relative; z-index: 1; }
-    .container { max-width: 1080px; margin: 0 auto; }
-    .section-label {
-      font-family: var(--mono); font-size: 0.68rem; color: var(--teal);
-      letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 0.85rem;
-    }
-    .section-title {
-      font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 700;
-      letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 1rem;
-    }
-    .section-sub { font-size: 0.95rem; color: var(--text-dim); line-height: 1.75; max-width: 520px; font-weight: 300; }
-    .divider { width: 40px; height: 2px; background: var(--teal); margin: 1.25rem 0; }
-    /* BENTO */
-    .bento {
-      display: grid; grid-template-columns: repeat(12, 1fr);
-      gap: 1px; background: var(--border); border: 1px solid var(--border);
-      border-radius: 14px; overflow: hidden; margin-top: 3.5rem;
-    }
-    .bento-card {
-      background: var(--surface); padding: 2rem 1.75rem;
-      transition: background 0.25s; position: relative; overflow: hidden;
-    }
-    .bento-card::after {
-      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1.5px;
-      background: linear-gradient(90deg, transparent, var(--teal), transparent);
-      opacity: 0; transition: opacity 0.3s;
-    }
-    .bento-card:hover { background: var(--card-hover); }
-    .bento-card:hover::after { opacity: 1; }
-    .bc-1  { grid-column: span 5; }
-    .bc-2  { grid-column: span 7; }
-    .bc-3  { grid-column: span 4; }
-    .bc-4  { grid-column: span 4; }
-    .bc-5  { grid-column: span 4; }
-    .bc-6  { grid-column: span 12; }
-    .bento-num { font-family: var(--mono); font-size: 0.65rem; color: var(--teal); letter-spacing: 0.1em; margin-bottom: 1rem; opacity: 0.7; }
-    .bento-title { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.5rem; }
-    .bento-desc { font-size: 0.83rem; color: var(--text-dim); line-height: 1.65; font-weight: 300; }
-    .bento-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 1rem; }
-    .tag {
-      font-family: var(--mono); font-size: 0.65rem; color: var(--teal);
-      border: 1px solid var(--border); padding: 0.15rem 0.5rem; border-radius: 3px;
-      background: var(--teal-dim);
-    }
-    .bento-mini-chart { width: 100%; height: 60px; display: block; margin-top: 1rem; }
-    .bc-africa { background: linear-gradient(135deg, var(--surface) 0%, rgba(41,151,255,0.03) 100%); }
-    .africa-flag { display: flex; gap: 3px; margin-bottom: 1rem; }
-    .africa-flag span { width: 14px; height: 4px; border-radius: 1px; }
-    /* JUPYTER */
-    .jupyter-section {
-      background: var(--bg2);
-      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
-      transition: background 0.35s;
-    }
-    .two-col { display: grid; grid-template-columns: 1.15fr 1fr; gap: 5rem; align-items: center; }
-    .nb-wrap {
-      background: var(--bg); border: 1px solid var(--border);
-      border-radius: 12px; overflow: hidden; font-family: var(--mono); font-size: 0.75rem;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.2); transition: background 0.35s, border-color 0.35s;
-    }
-    [data-theme="light"] .nb-wrap { box-shadow: 0 4px 30px rgba(0,0,0,0.06); }
-    .nb-topbar {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); background: var(--nb-cell);
-    }
-    .nb-filename { font-size: 0.68rem; color: var(--text-dim); }
-    .nb-cell { display: flex; border-bottom: 1px solid var(--border-soft); }
-    .nb-ln {
-      padding: 0.7rem 0.6rem; color: var(--text-dim); font-size: 0.65rem;
-      min-width: 36px; text-align: right; background: var(--nb-cell);
-      user-select: none; flex-shrink: 0; border-right: 1px solid var(--border-soft);
-    }
-    .nb-cell pre, .nb-out pre {
-      padding: 0.7rem 0.9rem; flex: 1; overflow-x: auto; margin: 0;
-      background: transparent; line-height: 1.7;
-    }
-    .nb-out { display: flex; border-bottom: 1px solid var(--border-soft); background: var(--nb-out); }
-    .nb-out pre { font-size: 0.72rem; color: var(--text-dim); }
-    .nb-out .nb-ln { background: var(--nb-out); }
-    .kw{color:var(--kw);} .fn{color:var(--fn);} .st{color:var(--st);}
-    .cm{color:var(--cm);} .nm{color:var(--nm);} .op{color:var(--teal);} .hi{color:var(--teal);}
-    .nb-df { padding: 0.5rem 0.9rem; overflow-x: auto; }
-    .nb-df table { font-size: 0.68rem; border-collapse: collapse; width: 100%; }
-    .nb-df th { padding: 0.3rem 0.6rem; color: var(--text-dim); border-bottom: 1px solid var(--border); text-align: left; font-weight: 500; }
-    .nb-df td { padding: 0.28rem 0.6rem; }
-    .r0-red{color:var(--red)} .r0-amber{color:var(--amber)} .r0-teal{color:var(--teal)}
-    .feature-list { display: flex; flex-direction: column; gap: 1.1rem; margin-top: 1.75rem; }
-    .feature-row { display: flex; gap: 0.85rem; align-items: flex-start; }
-    .feature-icon-box {
-      width: 26px; height: 26px; border-radius: 4px;
-      background: var(--teal-dim); border: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .feature-row-title { font-size: 0.86rem; font-weight: 600; margin-bottom: 0.2rem; }
-    .feature-row-desc { font-size: 0.8rem; color: var(--text-dim); line-height: 1.6; }
-    /* CODE BLOCK */
-    .code-block {
-      background: var(--bg); border: 1px solid var(--border);
-      border-radius: 10px; overflow: hidden;
-      font-family: var(--mono); font-size: 0.78rem; line-height: 1.8;
-      transition: background 0.35s, border-color 0.35s;
-    }
-    .code-topbar {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0.7rem 1rem; border-bottom: 1px solid var(--border); background: var(--nb-cell);
-    }
-    .code-filename { font-size: 0.68rem; color: var(--text-dim); letter-spacing: 0.04em; }
-    pre { padding: 1.25rem 1rem; overflow-x: auto; color: var(--text); }
-    /* COMPARISON TABLE */
-    .compare-section { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-    .compare-wrap { overflow-x: auto; margin-top: 2.5rem; }
-    .compare-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
-    .compare-table th {
-      font-family: var(--mono); font-size: 0.67rem; text-transform: uppercase;
-      letter-spacing: 0.1em; color: var(--text-dim); text-align: left;
-      padding: 0.75rem 1rem; border-bottom: 1px solid var(--border);
-    }
-    .compare-table td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
-    .compare-table tr:last-child td { border-bottom: none; }
-    .compare-table tr.episia-row td { background: rgba(41,151,255,0.05); }
-    .compare-table tr:not(.episia-row):hover td { background: var(--teal-dim); }
-    .pkg-name { font-family: var(--mono); font-weight: 600; font-size: 0.85rem; }
-    .pkg-name.episia { color: var(--teal); }
-    .lang-badge {
-      font-family: var(--mono); font-size: 0.62rem; font-weight: 600;
-      padding: 0.15rem 0.45rem; border-radius: 3px; border: 1px solid;
-      margin-left: 0.4rem; vertical-align: middle;
-    }
-    .lang-python { color: #82aaff; border-color: rgba(130,170,255,0.3); }
-    .lang-r      { color: #c792ea; border-color: rgba(199,146,234,0.3); }
-    .check { color: var(--green); font-weight: 600; }
-    .partial { color: var(--amber); font-weight: 600; }
-    .none-val { color: var(--text-dim); opacity: 0.4; }
-    .episia-val { color: var(--teal); font-family: var(--mono); font-weight: 600; }
-    /* MODELS TABLE */
-    .models-table { width: 100%; border-collapse: collapse; margin-top: 2.5rem; font-size: 0.86rem; }
-    .models-table th {
-      font-family: var(--mono); font-size: 0.67rem; text-transform: uppercase;
-      letter-spacing: 0.1em; color: var(--text-dim); text-align: left;
-      padding: 0.75rem 1rem; border-bottom: 1px solid var(--border);
-    }
-    .models-table td { padding: 0.9rem 1rem; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
-    .models-table tr:hover td { background: var(--teal-dim); }
-    .model-name { font-family: var(--mono); font-weight: 600; color: var(--teal); }
-    .model-comp { font-family: var(--mono); font-size: 0.73rem; color: var(--text-dim); }
-    .pill {
-      display: inline-block; background: var(--teal-dim); border: 1px solid var(--border);
-      border-radius: 3px; font-family: var(--mono); font-size: 0.65rem;
-      color: var(--teal); padding: 0.12rem 0.45rem; margin: 0.1rem 0.1rem 0 0;
-    }
-    /* CHANGELOG */
-    .changelog-section { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-    .changelog-details {
-      margin-top: 2rem; border: 1px solid var(--border); border-radius: 10px;
-      background: var(--surface); overflow: hidden;
-    }
-    .changelog-details summary {
-      list-style: none; cursor: pointer; user-select: none;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 1rem 1.5rem; font-family: var(--mono); font-size: 0.85rem;
-      font-weight: 600; color: var(--text);
-    }
-    .changelog-details summary::-webkit-details-marker { display: none; }
-    .changelog-summary-left { display: flex; align-items: center; gap: 0.6rem; }
-    .changelog-chevron { transition: transform 0.2s ease; color: var(--teal); flex-shrink: 0; }
-    .changelog-details[open] .changelog-chevron { transform: rotate(90deg); }
-    .changelog-count {
-      font-family: var(--mono); font-size: 0.68rem; color: var(--teal);
-      background: var(--teal-dim); border: 1px solid var(--border);
-      padding: 0.1rem 0.5rem; border-radius: 3px;
-    }
-    .changelog-body {
-      border-top: 1px solid var(--border);
-      max-height: 420px; overflow-y: auto; padding: 0.5rem 1.5rem;
-    }
-    .changelog-entry { padding: 1rem 0; border-bottom: 1px solid var(--border-soft); }
-    .changelog-entry:last-child { border-bottom: none; }
-    .changelog-entry-head { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.4rem; }
-    .changelog-tag {
-      font-family: var(--mono); font-size: 0.8rem; font-weight: 700; color: var(--teal);
-      text-decoration: none;
-    }
-    .changelog-tag:hover { text-decoration: underline; }
-    .changelog-date { font-family: var(--mono); font-size: 0.7rem; color: var(--text-dim); }
-    .changelog-name { font-size: 0.83rem; color: var(--text); font-weight: 600; }
-    .changelog-notes {
-      font-size: 0.8rem; color: var(--text-dim); line-height: 1.7;
-      white-space: pre-line; max-height: 8em; overflow: hidden;
-    }
-    .changelog-status {
-      padding: 1.25rem 1.5rem; font-family: var(--mono); font-size: 0.78rem; color: var(--text-dim);
-    }
-    .changelog-status a { color: var(--teal); }
+      color-scheme: dark;
+      --black: #000000;          /* page background */
+      --white: #ffffff;          /* ink: headings, primary button */
+      --tint: 255, 255, 255;     /* glass, lines and washes */
+      --sink: 0, 0, 0;           /* recessed wells */
+      --ember: #e8692c;
+      --ember-ink: #f07a40;
+      --text: #f2f2f2;
+      --body: #c7c7c7;
+      --code: #e4e4e4;
+      --muted: #a1a1a1;
+      --faint: #767676;
+      --line: rgba(var(--tint), 0.09);
+      --glass: rgba(var(--tint), 0.045);
+      --glass-edge: rgba(var(--tint), 0.12);
+      --bar: 10, 10, 10;
+      --ok: #7ccf9a;
+      --err: #ff8a7a;
+      --kw: #f0915e; --str: #a8d8a8; --num: #e6c07b; --com: #7a7a7a; --fn: #ffffff;
 
-    /* FOOTER */
-    footer { border-top: 1px solid var(--border); padding: 3rem 2rem; text-align: center; position: relative; z-index: 1; }
-    .footer-logo { font-family: var(--mono); font-size: 1.2rem; font-weight: 600; color: var(--teal); margin-bottom: 0.6rem; }
-    .footer-logo span { color: var(--text); }
-    .footer-sub { font-size: 0.82rem; color: var(--text-dim); margin-bottom: 1.5rem; font-weight: 300; }
-    .footer-links { display: flex; gap: 2rem; justify-content: center; flex-wrap: wrap; }
-    .footer-links a {
-      font-family: var(--mono); font-size: 0.72rem; color: var(--text-dim);
-      text-decoration: none; letter-spacing: 0.06em; text-transform: uppercase; transition: color 0.2s;
+      --font: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+      --radius-xl: 32px;
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --gutter: clamp(16px, 4vw, 48px);
+      --ease: cubic-bezier(.2, .7, .2, 1);
     }
-    .footer-links a:hover { color: var(--teal); }
-    .footer-copy { margin-top: 2rem; font-family: var(--mono); font-size: 0.65rem; color: var(--text-dim); opacity: 0.6; }
-    /* ANIMATIONS */
-    @keyframes fadeUp { from{opacity:0;transform:translateY(22px);} to{opacity:1;transform:translateY(0);} }
-    .reveal { opacity:0; transform:translateY(26px); transition:opacity 0.65s ease, transform 0.65s ease; }
-    .reveal.on { opacity:1; transform:translateY(0); }
-    .reveal-d1 { transition-delay: 0.08s; }
-    .reveal-d2 { transition-delay: 0.16s; }
-    .reveal-d3 { transition-delay: 0.24s; }
-    /* RESPONSIVE */
-    @media (max-width: 1024px) {
-      .bc-1{grid-column:span 6;} .bc-2{grid-column:span 6;}
-      .bc-3,.bc-4,.bc-5{grid-column:span 6;}
-      .two-col{grid-template-columns:1fr;gap:3rem;}
-    }
-    @media (max-width: 768px) {
-      nav{padding:0.85rem 1.25rem;}
-      .nav-center{display:none;}
-      .hero{padding:5.5rem 1.25rem 3rem;}
-      .hero-stats{gap:1.5rem;}
-      .hero-stat-n{font-size:1.3rem;}
-      canvas#seir-canvas{height:160px;}
-      .chart-label{display:none;}
-      .bento{grid-template-columns:repeat(6,1fr);}
-      .bc-1,.bc-2{grid-column:span 6;}
-      .bc-3,.bc-4,.bc-5{grid-column:span 6;}
-      .bc-6{grid-column:span 6;}
-      .section{padding:4rem 1.25rem;}
-      .jupyter-section .section{padding:4rem 1.25rem;}
-      .models-table th:nth-child(3),.models-table td:nth-child(3){display:none;}
-      .compare-table th:nth-child(4),.compare-table td:nth-child(4),
-      .compare-table th:nth-child(7),.compare-table td:nth-child(7){display:none;}
-      /* fix overflow code blocks on tablet */
-      .code-block, .nb-wrap { max-width: 100%; overflow: hidden; }
-      .code-block pre, .nb-cell pre, .nb-out pre {
-        font-size: 0.7rem;
-        overflow-x: auto;
-        max-width: calc(100vw - 3rem);
-        white-space: pre;
-        word-break: normal;
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+      color-scheme: light;
+        --black: #f6f5f3;
+        --white: #0b0b0b;
+        --tint: 0, 0, 0;
+        --sink: 255, 255, 255;
+        --ember-ink: #b8481a;
+        --text: #171717;
+        --body: #3b3b3b;
+        --code: #1f1f1f;
+        --muted: #555555;
+        --faint: #6f6f6f;
+        --line: rgba(0, 0, 0, 0.09);
+        --glass: rgba(255, 255, 255, 0.62);
+        --glass-edge: rgba(0, 0, 0, 0.09);
+        --bar: 250, 249, 247;
+        --ok: #1f7a43;
+        --err: #b42318;
+        --kw: #b8481a; --str: #2f7a3a; --num: #8a5a00; --com: #8a8a8a; --fn: #000000;
       }
-      .nb-df table { font-size: 0.62rem; }
     }
-    @media (max-width: 480px) {
-      .hero-title{font-size:2.4rem;}
-      .hero-sub{font-size:0.92rem;}
-      .hero-stats{flex-wrap:wrap;gap:1rem;}
-      .hero-stat-sep{display:none;}
-      .hero-actions{flex-direction:column;}
-      .btn-primary,.btn-secondary{justify-content:center;}
-      .bento{grid-template-columns:1fr;}
-      .bc-1,.bc-2,.bc-3,.bc-4,.bc-5,.bc-6{grid-column:span 1;}
-      .chart-legend{display:none;}
-      canvas#seir-canvas{height:130px;}
-      .footer-links{gap:1rem;}
-      /* fix overflow code blocks on mobile */
-      .code-block, .nb-wrap { max-width: 100%; overflow: hidden; }
-      .code-block pre, .nb-cell pre, .nb-out pre {
-        font-size: 0.65rem;
-        line-height: 1.55;
-        overflow-x: auto;
-        max-width: calc(100vw - 2.5rem);
-        white-space: pre;
-        word-break: normal;
-        -webkit-overflow-scrolling: touch;
-      }
-      .code-topbar, .nb-topbar { flex-wrap: wrap; gap: 0.4rem; }
-      .code-filename { font-size: 0.62rem; }
-      .nb-df table { font-size: 0.58rem; }
-      .nb-df th, .nb-df td { padding: 0.2rem 0.4rem; }
-      /* DHIS2 two-col code blocks */
-      .two-col { gap: 2rem; }
-      /* compare table scroll */
-      .compare-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-      .compare-table { min-width: 600px; }
-      /* hero chart */
-      .hero-chart { padding: 0.85rem; }
-      .chart-topbar { gap: 0.4rem; }
-      /* bento tags */
-      .bento-tags { gap: 0.25rem; }
-      .tag { font-size: 0.6rem; padding: 0.1rem 0.35rem; }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --black: #f6f5f3;
+      --white: #0b0b0b;
+      --tint: 0, 0, 0;
+      --sink: 255, 255, 255;
+      --ember-ink: #b8481a;
+      --text: #171717;
+      --body: #3b3b3b;
+      --code: #1f1f1f;
+      --muted: #555555;
+      --faint: #6f6f6f;
+      --line: rgba(0, 0, 0, 0.09);
+      --glass: rgba(255, 255, 255, 0.62);
+      --glass-edge: rgba(0, 0, 0, 0.09);
+      --bar: 250, 249, 247;
+      --ok: #1f7a43;
+      --err: #b42318;
+      --kw: #b8481a; --str: #2f7a3a; --num: #8a5a00; --com: #8a8a8a; --fn: #000000;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 88px; }
+    body {
+      margin: 0; background: var(--black); color: var(--text);
+      font-family: var(--font); font-weight: 300; font-size: 1.125rem; line-height: 1.6;
+      overflow-x: hidden;
+      transition: background-color .35s ease, color .35s ease;
+    }
+    a { color: var(--white); transition: color .2s; text-underline-offset: 4px; text-decoration-thickness: 1px; text-decoration-color: rgba(var(--tint),.35); transition: text-decoration-color .2s; }
+    a:hover { text-decoration-color: var(--ember); }
+    :focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; border-radius: 8px; }
+    code, pre, textarea { font-family: var(--mono); }
+    p code, li code { font-size: .86em; background: rgba(var(--tint),.07); padding: .1em .4em; border-radius: 6px; }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 var(--gutter); }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* Ambient light: two soft glows that drift with scroll (parallax) */
+    .ambient { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .glow { position: absolute; border-radius: 50%; filter: blur(90px); will-change: transform; }
+    .glow.a { width: 620px; height: 620px; left: -160px; top: -180px; background: radial-gradient(circle, rgba(232,105,44,.22), transparent 65%); }
+    :root[data-theme="light"] .glow.a { opacity: .7; }
+    .glow.b { width: 720px; height: 720px; right: -260px; top: 38vh; background: radial-gradient(circle, rgba(var(--tint),.07), transparent 65%); }
+    .grain { position: absolute; inset: 0; opacity: .05; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"); }
+    main, header, footer { position: relative; z-index: 1; }
+
+    /* Glass header */
+    .top {
+      position: sticky; top: 12px; z-index: 20; margin: 12px auto 0; max-width: 1160px;
+      padding: 0 var(--gutter);
+    }
+    .bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 10px 10px 10px 18px; border-radius: 999px;
+      background: rgba(var(--bar),.55); border: 1px solid var(--glass-edge);
+      backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+      transition: background .3s, box-shadow .3s;
+    }
+    .bar.scrolled { background: rgba(var(--bar),.82); box-shadow: 0 10px 40px rgba(0,0,0,.18); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--white); text-decoration: none; }
+    .brand svg { width: 30px; height: 30px; color: var(--white); }
+    .brand b { font-weight: 600; letter-spacing: .1em; font-size: 1rem; }
+    .bar nav { display: flex; align-items: center; gap: 4px; }
+    .bar nav a { color: var(--text); text-decoration: none; font-size: .98rem; font-weight: 400; padding: 8px 14px; border-radius: 999px; transition: background .2s; }
+    .bar nav a:hover { background: rgba(var(--tint),.07); }
+    @media (max-width: 760px) { .bar nav .opt { display: none; } }
+    @media (max-width: 420px) { .bar nav .gh { display: none; } .stage-head span { display: none; } }
+    @media (max-width: 640px) { #seir text { font-size: 22px; } }
+
+    .theme { position: relative; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--white); cursor: pointer; display: grid; place-items: center; transition: background .2s, transform .3s var(--ease); }
+    .theme:hover { background: rgba(var(--tint),.07); }
+    .theme:active { transform: rotate(-25deg) scale(.94); }
+    .theme svg { position: absolute; width: 19px; height: 19px; transition: opacity .3s, transform .45s var(--ease); }
+    .theme .sun { opacity: 0; transform: rotate(-90deg) scale(.6); }
+    :root[data-theme="light"] .theme .sun { opacity: 1; transform: none; }
+    :root[data-theme="light"] .theme .moon { opacity: 0; transform: rotate(90deg) scale(.6); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      min-height: 48px; padding: 0 24px; border-radius: 999px; border: 1px solid transparent;
+      font: inherit; font-size: 1rem; font-weight: 500; text-decoration: none; cursor: pointer;
+      transition: transform .18s var(--ease), background .2s, border-color .2s, box-shadow .2s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn.primary { background: var(--white); color: var(--black); }
+    .btn.primary:hover { box-shadow: 0 0 0 6px rgba(var(--tint),.08); }
+    .btn.ghost { background: var(--glass); color: var(--white); border-color: var(--glass-edge); backdrop-filter: blur(10px); }
+    .btn.ghost:hover { border-color: rgba(var(--tint),.3); }
+    .btn.small { white-space: nowrap; min-height: 40px; padding: 0 18px; font-size: .95rem; }
+    .btn[disabled] { opacity: .55; cursor: progress; }
+
+    /* Hero */
+    .hero { padding: clamp(72px, 11vw, 150px) 0 clamp(56px, 8vw, 96px); }
+    .hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(28px, 5vw, 72px); align-items: center; }
+    @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
+    .status {
+      display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; border-radius: 999px;
+      background: var(--glass); border: 1px solid var(--glass-edge); font-size: .92rem; color: var(--muted);
+      text-decoration: none; margin-bottom: 28px;
+    }
+    .status .dot { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--ember); flex: none; }
+    .status:hover { color: var(--white); }
+    h1 {
+      font-weight: 600; font-size: clamp(2.8rem, 6.4vw, 5.2rem); line-height: 1; letter-spacing: -.035em;
+      margin: 0 0 26px; max-width: 11ch;
+    }
+    .hero p.sub { color: var(--body); font-size: clamp(1.1rem, 1.6vw, 1.3rem); max-width: 44ch; margin: 0 0 34px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 26px; }
+    .install {
+      display: inline-flex; align-items: center; gap: 14px; padding: 6px 6px 6px 20px; border-radius: 999px;
+      background: rgba(var(--tint),.04); border: 1px solid var(--line); font-family: var(--mono); font-size: .92rem;
+    }
+    .install span::before { content: "$ "; color: var(--faint); }
+    .install button { font: inherit; font-family: var(--font); font-size: .88rem; font-weight: 500; color: var(--white); background: rgba(var(--tint),.08); border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; min-width: 74px; transition: background .2s; }
+    .install button:hover { background: rgba(var(--tint),.16); }
+
+    .stage {
+      position: relative; border-radius: var(--radius-xl); padding: 26px 26px 18px;
+      background: var(--glass); border: 1px solid var(--glass-edge);
+      backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%);
+      box-shadow: 0 30px 80px rgba(0,0,0,.28), inset 0 1px 0 rgba(var(--tint),.06);
+      will-change: transform;
+    }
+    .stage-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+    .stage-head strong { font-weight: 500; }
+    .stage-head span { color: var(--faint); font-size: .9rem; }
+    .curve { width: 100%; height: auto; display: block; color: var(--white); }
+    .curve .axis { stroke: rgba(var(--tint),.1); stroke-width: 1.2; }
+    .curve .line { fill: none; stroke: var(--white); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+    .curve .shade { fill: url(#shade); }
+    .curve .ring { fill: var(--black); stroke: var(--ember); stroke-width: 5; }
+    .curve text { fill: var(--faint); font-family: var(--font); font-size: 13px; }
+    .stage-foot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+    .metric { padding: 12px 14px; border-radius: var(--radius-md); background: rgba(var(--sink),.35); border: 1px solid var(--line); }
+    .metric b { display: block; font-weight: 500; font-size: 1.35rem; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+    .metric span { color: var(--faint); font-size: .85rem; }
+
+    .trust { display: flex; flex-wrap: wrap; gap: 12px 34px; color: var(--muted); font-size: .98rem; margin-top: clamp(40px, 6vw, 64px); }
+    .trust b { color: var(--white); font-weight: 500; }
+
+    /* Sections */
+    section { padding: clamp(64px, 8vw, 112px) 0; }
+    .head { max-width: 640px; margin-bottom: clamp(36px, 5vw, 56px); }
+    h2 { font-weight: 600; font-size: clamp(2rem, 4vw, 3.1rem); letter-spacing: -.03em; line-height: 1.05; margin: 0 0 18px; }
+    .head p { color: var(--muted); margin: 0; font-size: 1.15rem; }
+    h3 { font-weight: 500; font-size: 1.2rem; margin: 0 0 8px; letter-spacing: -.005em; }
+
+    .panel {
+      border-radius: var(--radius-xl); background: var(--glass); border: 1px solid var(--glass-edge);
+      backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%);
+      box-shadow: inset 0 1px 0 rgba(var(--tint),.05);
+    }
+
+    /* Playground */
+    .play { display: grid; grid-template-columns: 340px 1fr; }
+    @media (max-width: 900px) { .play { grid-template-columns: 1fr; } }
+    .controls { padding: 30px; border-right: 1px solid var(--line); display: grid; gap: 26px; align-content: start; }
+    @media (max-width: 900px) { .controls { border-right: 0; border-bottom: 1px solid var(--line); } }
+    .field label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; font-size: 1rem; font-weight: 400; }
+    .field output { font-variant-numeric: tabular-nums; color: var(--white); font-weight: 500; }
+    .field small { display: block; color: var(--faint); font-size: .85rem; margin-top: 6px; line-height: 1.45; }
+    input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; }
+    input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--white) var(--p, 50%), rgba(var(--tint),.14) var(--p, 50%)); }
+    input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: rgba(var(--tint),.14); }
+    input[type=range]::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--white); }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 50%; background: var(--black); border: 4px solid var(--ember); transition: transform .15s; }
+    input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--black); border: 4px solid var(--ember); }
+    input[type=range]:active::-webkit-slider-thumb { transform: scale(1.18); }
+    .chart-wrap { padding: 26px 28px 22px; display: grid; gap: 18px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--muted); font-size: .92rem; }
+    .legend i { display: inline-block; width: 18px; height: 3px; border-radius: 3px; vertical-align: middle; margin-right: 8px; background: var(--white); }
+    .legend i.base { background: none; border-top: 2px dashed rgba(var(--tint),.4); height: 0; }
+    .legend i.exp { background: var(--ember); }
+    #seir { width: 100%; height: auto; display: block; }
+    #seir .grid line { stroke: rgba(var(--tint),.07); }
+    #seir text { fill: var(--faint); font-family: var(--font); font-size: 12px; }
+    #seir .I { fill: none; stroke: var(--white); stroke-width: 3.2; stroke-linejoin: round; }
+    #seir .Iarea { fill: rgba(var(--tint),.07); }
+    #seir .E { fill: none; stroke: var(--ember); stroke-width: 2; opacity: .9; }
+    #seir .base { fill: none; stroke: rgba(var(--tint),.4); stroke-width: 1.6; stroke-dasharray: 5 6; }
+    #seir .start { stroke: rgba(232,105,44,.5); stroke-width: 1; stroke-dasharray: 3 4; }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 640px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+    .snippet { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap;
+      padding: 14px 16px; border-radius: var(--radius-md); background: rgba(var(--sink),.45); border: 1px solid var(--line); }
+    .snippet pre { margin: 0; font-size: .85rem; line-height: 1.6; white-space: pre-wrap; color: var(--code); flex: 1; min-width: 260px; }
+    .note { color: var(--faint); font-size: .88rem; margin: 0; }
+
+    /* Python in the browser */
+    .ide { display: grid; grid-template-columns: 1.3fr .7fr; }
+    @media (max-width: 900px) { .ide { grid-template-columns: 1fr; } }
+    .ide-left { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-width: 0; }
+    @media (max-width: 900px) { .ide-left { border-right: 0; border-bottom: 1px solid var(--line); } }
+    .tabs { display: flex; gap: 6px; padding: 14px 14px 0; flex-wrap: wrap; }
+    .tab { font: inherit; font-size: .93rem; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 999px; padding: 7px 14px; cursor: pointer; transition: color .2s, background .2s, border-color .2s; }
+    .tab:hover { color: var(--white); }
+    .tab[aria-selected=true] { color: var(--white); background: rgba(var(--tint),.07); border-color: var(--line); }
+    .editor { position: relative; flex: 1; min-height: 450px; }
+    .editor textarea, .editor pre {
+      position: absolute; inset: 0; margin: 0; border: 0; padding: 18px 22px;
+      font-family: var(--mono); font-size: .88rem; line-height: 1.7; tab-size: 4;
+      white-space: pre; overflow: auto; letter-spacing: 0; word-spacing: 0;
+    }
+    .editor pre { pointer-events: none; color: var(--code); overflow: hidden; }
+    .editor textarea {
+      resize: none; outline: none; background: transparent; color: transparent;
+      caret-color: var(--ember); -webkit-text-fill-color: transparent;
+    }
+    .editor textarea::selection { background: rgba(232,105,44,.3); -webkit-text-fill-color: transparent; }
+    .editor:focus-within { box-shadow: inset 0 0 0 1px rgba(232,105,44,.45); }
+    .tok-k { color: var(--kw); } .tok-s { color: var(--str); } .tok-n { color: var(--num); }
+    .tok-c { color: var(--com); font-style: italic; } .tok-f { color: var(--fn); font-weight: 500; }
+    * { scrollbar-width: thin; scrollbar-color: rgba(var(--tint),.22) transparent; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(var(--tint),.18); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+    ::-webkit-scrollbar-thumb:hover { background-color: rgba(var(--tint),.32); }
+    ::-webkit-scrollbar-corner { background: transparent; }
+    .run-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+    .run-bar .hint { color: var(--faint); font-size: .86rem; }
+    .ide-right { display: flex; flex-direction: column; min-width: 0; }
+    .out-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 18px 22px 0; }
+    .out-head strong { font-weight: 500; }
+    .pill { font-size: .82rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+    .pill.ok { color: var(--ok); border-color: rgba(124,207,154,.35); }
+    .pill.err { color: var(--err); border-color: rgba(255,138,122,.35); }
+    .pill.busy { color: var(--ember); border-color: rgba(232,105,44,.4); }
+    .progress { height: 3px; margin: 14px 22px 0; border-radius: 3px; background: rgba(var(--tint),.08); overflow: hidden; }
+    .progress i { display: block; height: 100%; width: 0; background: var(--ember); transition: width .5s var(--ease); }
+    #out { margin: 0; padding: 16px 22px 8px; font-size: .86rem; line-height: 1.65; white-space: pre-wrap; color: var(--code); min-height: 180px; overflow-x: auto; }
+    #out .e { color: var(--err); }
+    #out .s { color: var(--faint); }
+    #fig { padding: 0 12px 16px; }
+    #fig:empty { display: none; }
+
+    /* Capabilities */
+    .caps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    @media (max-width: 960px) { .caps { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 620px) { .caps { grid-template-columns: 1fr; } }
+    .cap { padding: 28px; border-radius: var(--radius-lg); background: var(--glass); border: 1px solid var(--line); transition: border-color .25s, transform .25s var(--ease), background .25s; }
+    .cap:hover { border-color: var(--glass-edge); background: rgba(var(--tint),.06); transform: translateY(-3px); }
+    .cap svg { width: 34px; height: 34px; margin-bottom: 18px; color: var(--white); }
+    .cap p { color: var(--muted); margin: 0; font-size: 1.02rem; }
+    .cap.wide { grid-column: span 2; }
+    @media (max-width: 620px) { .cap.wide { grid-column: auto; } }
+
+    /* Trust */
+    .trust-grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(28px, 5vw, 64px); align-items: start; }
+    @media (max-width: 900px) { .trust-grid { grid-template-columns: 1fr; } }
+    .checks { list-style: none; margin: 0; padding: 8px 26px; }
+    .checks li { display: grid; grid-template-columns: 1fr auto; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+    .checks li:last-child { border-bottom: 0; }
+    .checks span:last-child { color: var(--muted); text-align: right; }
+    .facts { display: grid; gap: 14px; margin-top: 28px; }
+    .fact { display: flex; gap: 14px; align-items: flex-start; }
+    .fact .ring { flex: none; width: 16px; height: 16px; margin-top: .35em; border-radius: 50%; border: 3px solid var(--ember); }
+    .fact p { margin: 0; color: var(--muted); }
+    .fact b { color: var(--white); font-weight: 500; }
+
+    /* Audience */
+    .people { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    @media (max-width: 900px) { .people { grid-template-columns: 1fr; } }
+    .person { padding: 28px; border-top: 1px solid var(--glass-edge); }
+    .person p { color: var(--muted); margin: 0; }
+
+    /* Final call to action */
+    .final { text-align: center; padding: clamp(56px, 8vw, 96px) var(--gutter); position: relative; overflow: hidden; }
+    .final::before { content: ""; position: absolute; left: 50%; top: 100%; width: 900px; height: 520px; transform: translate(-50%, -55%); background: radial-gradient(ellipse, rgba(232,105,44,.28), transparent 62%); filter: blur(30px); pointer-events: none; }
+    .final h2 { max-width: 16ch; margin: 0 auto 18px; }
+    .final p { color: var(--muted); max-width: 48ch; margin: 0 auto 32px; }
+    .final .cta-row { justify-content: center; position: relative; }
+
+    footer { padding: 56px 0 72px; color: var(--faint); font-size: .98rem; border-top: 1px solid var(--line); }
+    footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; }
+    footer p { margin: 0 0 6px; }
+    footer a { color: var(--muted); }
+    footer nav { display: flex; gap: 22px; flex-wrap: wrap; }
+
+    /* One reveal for sections, one draw for the hero curve */
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+    .reveal.in { opacity: 1; transform: none; }
+    .curve .line { stroke-dasharray: var(--len, 2000); stroke-dashoffset: var(--len, 2000); animation: draw 2.4s cubic-bezier(.65,.05,.25,1) .35s forwards; }
+    .curve .shade { opacity: 0; animation: fade 1.2s ease 1.8s forwards; }
+    .curve .ring { opacity: 0; transform-box: fill-box; transform-origin: center; animation: pop .55s cubic-bezier(.3,1.6,.5,1) 2.55s forwards; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes fade { to { opacity: 1; } }
+    @keyframes pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .curve .line, .curve .shade, .curve .ring { animation: none; stroke-dashoffset: 0; opacity: 1; }
+      .cap:hover { transform: none; }
     }
   </style>
 </head>
 <body>
-
-<nav>
-  <div class="nav-logo">Epi<span>sia</span>..</div>
-  <ul class="nav-center">
-    <li><a href="#features">Features</a></li>
-    <li><a href="#jupyter">Jupyter</a></li>
-    <li><a href="#dhis2">DHIS2</a></li>
-    <li><a href="#compare">Compare</a></li>
-    <li><a href="#quickstart">Quickstart</a></li>
-    <li><a href="#models">Models</a></li>
-    <li><a href="#changelog">Changelog</a></li>
-  </ul>
-  <div class="nav-right">
-    <div class="theme-toggle" id="themeToggle" title="Toggle light/dark mode"></div>
-    <a class="nav-github" href="https://github.com/Xcept-Health/episia" target="_blank">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-      GitHub
-    </a>
-  </div>
-</nav>
-
-<!-- HERO -->
-<section class="hero">
-  <div class="hero-glow"></div>
-  <div class="hero-badge">
-    <span id="hero-version">v0.1.4</span> &nbsp;&middot;&nbsp; Open Source &nbsp;&middot;&nbsp; OpenEpi Validated
-  </div>
-  <h1 class="hero-title">
-    Epidemic modelling<br>
-    for the<span class="accent"> real world</span>
-  </h1>
-  <p class="hero-sub">
-    A Python toolkit for compartmental models, sensitivity analysis, interactive visualisations, and automated reports built for low-resource health contexts in Africa.
-  </p>
-  <div class="hero-stats">
-    <div class="hero-stat">
-      <span class="hero-stat-n">48</span>
-      <span class="hero-stat-l">modules</span>
-    </div>
-    <div class="hero-stat-sep"></div>
-    <div class="hero-stat">
-      <span class="hero-stat-n">3.9+</span>
-      <span class="hero-stat-l">Python</span>
-    </div>
-    <div class="hero-stat-sep"></div>
-    <div class="hero-stat">
-      <span class="hero-stat-n">PyPI</span>
-      <span class="hero-stat-l">pip install episia</span>
-    </div>
-  </div>
-  <div class="hero-actions">
-    <a class="btn-primary" href="#quickstart">
-      <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
-      Get started
-    </a>
-    <a class="btn-secondary" href="https://github.com/Xcept-Health/episia/blob/main/examples/validation.ipynb">
-      <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" ry="2" fill="none"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="14" y2="16"/></svg>
-      Validation notebook
-    </a>
-    <a class="btn-secondary" href="https://github.com/Xcept-Health/episia" target="_blank">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-      View on GitHub
-    </a>
-  </div>
-  <div class="hero-chart">
-    <div class="chart-topbar">
-      <div class="chart-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
-      <div class="chart-label">SEIR &middot; Burkina Faso &middot; N=22,100,000 &middot; R0=4.9</div>
-      <div class="chart-legend">
-        <div class="legend-item"><div class="legend-dot" style="background:#a0c4f8"></div>S</div>
-        <div class="legend-item"><div class="legend-dot" style="background:#f5a623"></div>E</div>
-        <div class="legend-item"><div class="legend-dot" style="background:#2997ff"></div>I</div>
-        <div class="legend-item"><div class="legend-dot" style="background:#e05c5c"></div>R</div>
-      </div>
-    </div>
-    <canvas id="seir-canvas"></canvas>
-  </div>
-</section>
-
-<!-- INSTALL STRIP -->
-<div class="install-strip">
-  <div class="install-inner">
-    <span class="hi">pip install episia</span><span class="sep">&nbsp;&middot;&nbsp;</span>
-    <span>from episia.models import SEIRModel</span><span class="sep">&nbsp;&middot;&nbsp;</span>
-    <span>from episia.dhis2 import DHIS2Client</span><span class="sep">&nbsp;&middot;&nbsp;</span>
-    <span>from episia import EpiReport</span><span class="sep">&nbsp;&middot;&nbsp;</span>
-    <span>from episia.viz import plot_epicurve</span><span class="sep">&nbsp;&middot;&nbsp;</span>
-    <span>from episia.stats.contingency import risk_ratio</span><span class="sep">&nbsp;&middot;&nbsp;</span>
-    <span>from episia.models import SensitivityAnalysis</span><span class="sep">&nbsp;&middot;&nbsp;</span>
-    <span class="hi">pip install episia[dhis2]</span><span class="sep">&nbsp;&middot;&nbsp;</span>
-    <span>from episia.models import SEIRModel</span><span class="sep">&nbsp;&middot;&nbsp;</span>
-    <span>from episia.dhis2 import DHIS2Client</span><span class="sep">&nbsp;&middot;&nbsp;</span>
-    <span>from episia import EpiReport</span><span class="sep">&nbsp;&middot;&nbsp;</span>
-    <span>from episia.viz import plot_epicurve</span><span class="sep">&nbsp;&middot;&nbsp;</span>
-    <span>from episia.stats.contingency import risk_ratio</span><span class="sep">&nbsp;&middot;&nbsp;</span>
-    <span>from episia.models import SensitivityAnalysis</span><span class="sep">&nbsp;&middot;&nbsp;</span>
-  </div>
+<div class="ambient" aria-hidden="true">
+  <div class="glow a" data-speed="0.25"></div>
+  <div class="glow b" data-speed="-0.12"></div>
+  <div class="grain"></div>
 </div>
 
-<!-- FEATURES -->
-<section class="section" id="features">
-  <div class="container">
-    <div class="reveal">
-      <div class="section-label">Capabilities</div>
-      <h2 class="section-title">Everything you need<br>to model an outbreak</h2>
-      <div class="divider"></div>
-      <p class="section-sub">From ODE integration to publication-ready reports in a single coherent API designed for field epidemiologists.</p>
-    </div>
-    <div class="bento reveal reveal-d1">
-      <div class="bento-card bc-1">
-        <div class="bento-num">01</div>
-        <div class="bento-title">Compartmental Models</div>
-        <div class="bento-desc">SIR, SEIR, SEIRD with a unified <code>.run()</code> API. Returns structured <code>ModelResult</code> with R0, peak, final size, and Plotly/Matplotlib plots. Monte Carlo sensitivity analysis with uniform, normal, and triangular distributions.</div>
-        <canvas class="bento-mini-chart" id="mini-seir"></canvas>
-        <div class="bento-tags">
-          <span class="tag">SIRModel</span><span class="tag">SEIRModel</span><span class="tag">SEIRDModel</span><span class="tag">SensitivityAnalysis</span><span class="tag">ModelCalibrator</span>
-        </div>
-      </div>
-      <div class="bento-card bc-2">
-        <div class="bento-num">02</div>
-        <div class="bento-title">Biostatistics</div>
-        <div class="bento-desc">Risk ratio, odds ratio, proportion CI (5 methods), diagnostic test evaluation, ROC analysis with AUC and optimal threshold (Youden, F1), Mantel-Haenszel stratified OR, logistic and Poisson regression, VIF, Hosmer-Lemeshow, Fagan nomogram, direct and indirect standardization. Every function returns a rich serializable result object with CI, p-value, and <code>.plot()</code>.</div>
-        <div class="bento-tags">
-          <span class="tag">risk_ratio</span><span class="tag">roc_analysis</span><span class="tag">Table2x2</span><span class="tag">mantel_haenszel</span><span class="tag">logistic_regression</span>
-        </div>
-      </div>
-      <div class="bento-card bc-3">
-        <div class="bento-num">03</div>
-        <div class="bento-title">Interactive Viz</div>
-        <div class="bento-desc">Plotly (interactive) and Matplotlib (300 DPI) backends. 4 built-in themes: scientific, minimal, dark, colorblind. ROC curves, forest plots, epidemic curves, incidence rates.</div>
-        <div class="bento-tags"><span class="tag">plot_epicurve</span><span class="tag">plot_roc</span><span class="tag">plot_forest</span></div>
-      </div>
-      <div class="bento-card bc-4">
-        <div class="bento-num">04</div>
-        <div class="bento-title">Surveillance Data</div>
-        <div class="bento-desc">DHIS2 native client and CSV import. Alert detection via threshold, z-score, and endemic channel. Weekly aggregation, attack rate, and district-level breakdown.</div>
-        <div class="bento-tags"><span class="tag">SurveillanceDataset</span><span class="tag">AlertEngine</span><span class="tag">DHIS2Client</span></div>
-      </div>
-      <div class="bento-card bc-5">
-        <div class="bento-num">05</div>
-        <div class="bento-title">Automated Reports</div>
-        <div class="bento-desc">Self-contained HTML reports with dark/light mode toggle, embedded figures and tables. Generated in a single call with zero external dependencies at runtime.</div>
-        <div class="bento-tags"><span class="tag">EpiReport</span><span class="tag">save_html</span><span class="tag">save_markdown</span></div>
-      </div>
-      <div class="bento-card bc-6 bc-africa">
-        <div class="africa-flag">
-          <span style="background:#ef2b2d"></span>
-          <span style="background:#f5a623"></span>
-          <span style="background:#009a44"></span>
-        </div>
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1.5rem;">
-          <div style="flex:1;min-width:220px;">
-            <div class="bento-num">06</div>
-            <div class="bento-title">Built for African Public Health</div>
-            <div class="bento-desc">Designed for low-resource health systems. 100% offline, no cloud dependencies at runtime. DHIS2 native integration for the 15 ECOWAS member states using WHO AFRO standard data elements. Validated on Burkina Faso meningitis surveillance data.</div>
-          </div>
-        </div>
-        <div class="bento-tags" style="margin-top:1rem;">
-          <span class="tag">Xcept-Health</span><span class="tag">Burkina Faso</span><span class="tag">offline-ready</span><span class="tag">DHIS2-compatible</span><span class="tag">WHO AFRO</span><span class="tag">ECOWAS</span>
-        </div>
-      </div>
-    </div>
+<header class="top">
+  <div class="bar" id="bar">
+    <a class="brand" href="#top" aria-label="Episia, back to top">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M70 16H50a34 34 0 0 0 0 68h8" fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round"/>
+        <path d="M38 41h28M38 59h20" stroke="currentColor" stroke-width="7.5" stroke-linecap="round"/>
+        <circle cx="69" cy="80" r="6" fill="none" stroke="#e8692c" stroke-width="4.5"/>
+      </svg>
+      <b>EPISIA</b>
+    </a>
+    <nav aria-label="Main">
+      <a class="opt" href="#playground">Playground</a>
+      <a class="opt" href="#validation">Validation</a>
+      <a href="https://episia.readthedocs.io">Docs</a>
+      <a class="gh" href="https://github.com/Xcept-Health/episia">GitHub</a>
+      <button class="theme" type="button" id="theme" aria-label="Switch to light theme" title="Switch theme">
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <a class="btn primary small" href="#try">Try it</a>
+    </nav>
   </div>
-</section>
+</header>
 
-<!-- JUPYTER -->
-<section class="jupyter-section" id="jupyter">
-  <div class="section">
-    <div class="container">
-      <div class="two-col">
-        <div class="nb-wrap reveal">
-          <div class="nb-topbar">
-            <span class="nb-filename">episia_demo.ipynb</span>
-            <div class="chart-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
-          </div>
-          <div class="nb-cell">
-            <div class="nb-ln">[1]</div>
-            <pre><span class="kw">from</span> episia <span class="kw">import</span> epi
-result = epi.<span class="fn">seir</span>(N=<span class="nm">1_000_000</span>, I0=<span class="nm">10</span>,
-    E0=<span class="nm">50</span>, beta=<span class="nm">0.35</span>,
-    sigma=<span class="nm">1</span>/<span class="nm">5.2</span>, gamma=<span class="nm">1</span>/<span class="nm">14</span>).<span class="fn">run</span>()
-<span class="fn">print</span>(result)</pre>
-          </div>
-          <div class="nb-out">
-            <div class="nb-ln"></div>
-            <pre>SEIR Model
-  R0            : <span class="hi">4.900</span>
-  Peak infected : <span class="hi">331,751</span>  at t=84.5
-  Final size    : <span class="hi">99.2%</span></pre>
-          </div>
-          <div class="nb-cell">
-            <div class="nb-ln">[2]</div>
-            <pre><span class="cm"># Sensitivity analysis 200 Monte Carlo runs</span>
-<span class="kw">from</span> episia.models <span class="kw">import</span> SEIRModel, SensitivityAnalysis
-<span class="kw">from</span> episia.models.parameters <span class="kw">import</span> SEIRParameters
-sa = <span class="fn">SensitivityAnalysis</span>(SEIRModel, SEIRParameters,
-    fixed=<span class="fn">dict</span>(N=<span class="nm">1_000_000</span>, I0=<span class="nm">10</span>, E0=<span class="nm">50</span>, t_span=(<span class="nm">0</span>,<span class="nm">200</span>)),
-    distributions={
-        <span class="st">'beta'</span>:  (<span class="st">'uniform'</span>,  <span class="nm">0.20</span>, <span class="nm">0.50</span>),
-        <span class="st">'gamma'</span>: (<span class="st">'normal'</span>,   <span class="nm">0.07</span>, <span class="nm">0.02</span>),
-        <span class="st">'sigma'</span>: (<span class="st">'triangular'</span>,<span class="nm">0.15</span>, <span class="nm">0.19</span>, <span class="nm">0.25</span>),
-    }, n_samples=<span class="nm">200</span>, seed=<span class="nm">42</span>)
-sar = sa.<span class="fn">run</span>()
-sar.<span class="fn">to_dataframe</span>().<span class="fn">head</span>(<span class="nm">3</span>)</pre>
-          </div>
-          <div class="nb-out">
-            <div class="nb-ln"></div>
-            <div class="nb-df">
-              <table>
-                <tr><th>r0</th><th>peak_infected</th><th>peak_time</th><th>final_size</th></tr>
-                <tr><td class="hi">4.12</td><td>289,441</td><td>78.2</td><td class="r0-red">98.1%</td></tr>
-                <tr><td class="hi">2.87</td><td>174,208</td><td>92.5</td><td class="r0-amber">84.7%</td></tr>
-                <tr><td class="hi">1.64</td><td>48,392</td><td>141.0</td><td class="r0-teal">47.3%</td></tr>
-              </table>
-            </div>
-          </div>
-          <div class="nb-cell">
-            <div class="nb-ln">[3]</div>
-            <pre><span class="kw">from</span> episia.stats.contingency <span class="kw">import</span> risk_ratio
-rr = <span class="fn">risk_ratio</span>(a=<span class="nm">40</span>, b=<span class="nm">10</span>, c=<span class="nm">20</span>, d=<span class="nm">30</span>)
-<span class="fn">print</span>(rr)</pre>
-          </div>
-          <div class="nb-out">
-            <div class="nb-ln"></div>
-            <pre>Risk Ratio: <span class="hi">2.667</span>  (1.514&ndash;4.696)  p=0.0003  *</pre>
-          </div>
-          <div class="nb-cell">
-            <div class="nb-ln">[4]</div>
-            <pre><span class="cm"># Scenario comparison</span>
-sr.<span class="fn">to_dataframe</span>()</pre>
-          </div>
-          <div class="nb-out" style="border-bottom:none;">
-            <div class="nb-ln"></div>
-            <div class="nb-df">
-              <table>
-                <tr><th>scenario</th><th>R0</th><th>peak_I</th><th>final</th></tr>
-                <tr><td>No intervention</td><td class="r0-red">4.90</td><td>331,751</td><td>99.2%</td></tr>
-                <tr><td>50% reduction</td><td class="r0-amber">2.52</td><td>198,430</td><td>87.1%</td></tr>
-                <tr><td>70% reduction</td><td class="r0-teal">1.54</td><td>51,204</td><td>55.3%</td></tr>
-              </table>
-            </div>
-          </div>
-        </div>
-        <div class="reveal reveal-d1">
-          <div class="section-label">Jupyter</div>
-          <h2 class="section-title">Works natively<br>in Jupyter</h2>
-          <div class="divider"></div>
-          <p class="section-sub">Every Episia result renders inline  interactive Plotly charts, DataFrames, and HTML reports without leaving the notebook.</p>
-          <div class="feature-list">
-            <div class="feature-row">
-              <div class="feature-icon-box">
-                <svg width="12" height="12" fill="none" stroke="var(--teal)" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-              </div>
-              <div>
-                <div class="feature-row-title">Interactive charts inline</div>
-                <div class="feature-row-desc">Plotly figures render directly in cell output  zoom, hover, export to PNG without extra setup.</div>
-              </div>
-            </div>
-            <div class="feature-row">
-              <div class="feature-icon-box">
-                <svg width="12" height="12" fill="none" stroke="var(--teal)" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
-              </div>
-              <div>
-                <div class="feature-row-title">Results as DataFrames</div>
-                <div class="feature-row-desc">Sensitivity sweeps and scenario comparisons export to pandas via <code style="font-family:var(--mono);color:var(--teal);font-size:0.76rem;">.to_dataframe()</code>.</div>
-              </div>
-            </div>
-            <div class="feature-row">
-              <div class="feature-icon-box">
-                <svg width="12" height="12" fill="none" stroke="var(--teal)" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2z"/><polyline points="12 6 12 12 16 14"/></svg>
-              </div>
-              <div>
-                <div class="feature-row-title">Animated terminal loader</div>
-                <div class="feature-row-desc">Long operations display a gradient progress bar via <code style="font-family:var(--mono);color:var(--teal);font-size:0.76rem;">EpiLoader</code> silent in CI and non-TTY environments.</div>
-              </div>
-            </div>
-            <div class="feature-row">
-              <div class="feature-icon-box">
-                <svg width="12" height="12" fill="none" stroke="var(--teal)" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              </div>
-              <div>
-                <div class="feature-row-title">11-section demo notebook</div>
-                <div class="feature-row-desc">Models, biostatistics, ROC, surveillance, Mantel-Haenszel, automated reports, ready to run.</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- DHIS2 -->
-<section class="section" id="dhis2">
-  <div class="container">
-    <div class="reveal">
-      <div class="section-label">DHIS2 Integration</div>
-      <h2 class="section-title">Native DHIS2 support<br>out of the box</h2>
-      <div class="divider"></div>
-      <p class="section-sub">Pull surveillance data directly from any DHIS2 instance. Episia handles authentication, period parsing, and conversion to a ready-to-analyse <code style="color:var(--teal);font-family:var(--mono);font-size:0.85rem">SurveillanceDataset</code> in a single call.</p>
-    </div>
-    <div class="two-col reveal reveal-d1" style="margin-top:3rem;">
+<main id="top">
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap hero-grid">
       <div>
-        <div class="code-block">
-          <div class="code-topbar">
-            <span class="code-filename">dhis2_surveillance.py</span>
-            <div class="chart-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
-          </div>
-<pre><span class="kw">from</span> episia.dhis2 <span class="kw">import</span> DHIS2Client
-
-<span class="cm"># Connect to any DHIS2 instance</span>
-client = <span class="fn">DHIS2Client</span>(
-    url      = <span class="st">"https://dhis2.sante.gov.bf"</span>,
-    username = <span class="st">"admin"</span>,
-    password = <span class="st">"district"</span>,
-)
-<span class="fn">print</span>(client.<span class="fn">ping</span>())
-<span class="cm"># True</span>
-
-<span class="cm"># List available org units and data elements</span>
-ous = client.<span class="fn">list_org_units</span>(level=<span class="nm">3</span>)
-des = client.<span class="fn">list_data_elements</span>()
-<span class="fn">print</span>(<span class="nm">len</span>(des), <span class="st">"data elements available"</span>)
-
-<span class="cm"># Pull meningitis cases from last 52 weeks</span>
-ds = client.<span class="fn">to_dataset</span>(
-    data_element = <span class="st">"meningite_cases"</span>,
-    period       = <span class="st">"LAST_52_WEEKS"</span>,
-    org_unit     = ous[<span class="nm">0</span>][<span class="st">"id"</span>],
-)
-<span class="fn">print</span>(ds)
-<span class="cm"># SurveillanceDataset(n=52, cases=1847, 2024W01 -> 2024W52)</span>
-
-<span class="cm"># Run epidemic alert detection</span>
-<span class="kw">from</span> episia.data.surveillance <span class="kw">import</span> AlertEngine
-engine = <span class="fn">AlertEngine</span>(ds)
-alerts = engine.<span class="fn">run</span>(threshold=<span class="nm">20</span>, zscore_threshold=<span class="nm">2.0</span>)
-<span class="fn">print</span>(<span class="nm">len</span>(alerts), <span class="st">"alerts detected"</span>)
-<span class="kw">for</span> a <span class="kw">in</span> alerts[:<span class="nm">3</span>]:
-    <span class="fn">print</span>(<span class="st">f"[{a.severity}]"</span>, a.period, <span class="st">"|"</span>, a.message)</pre>
+        <a class="status" href="https://github.com/pyOpenSci/software-submission/issues/317">
+          <span class="dot" aria-hidden="true"></span>
+          <span>Open source, in peer review at pyOpenSci</span>
+        </a>
+        <h1>Field epidemiology in Python.</h1>
+        <p class="sub">From a line list to a report you can send: measures of association, surveillance alerts, epidemic models and DHIS2 data, in one library that keeps working when the connection does not.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="#try">Try it in your browser</a>
+          <a class="btn ghost" href="https://episia.readthedocs.io/en/latest/quickstart.html">Read the quickstart</a>
+        </div>
+        <div class="install">
+          <span id="cmd">pip install episia</span>
+          <button type="button" id="copy" aria-live="polite">Copy</button>
         </div>
       </div>
-      <div>
-        <div class="code-block">
-          <div class="code-topbar">
-            <span class="code-filename">dhis2_adapter.py</span>
-            <div class="chart-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
-          </div>
-<pre><span class="cm"># Use DHIS2Adapter standalone</span>
-<span class="cm"># to convert already-fetched JSON</span>
-<span class="kw">from</span> episia.dhis2 <span class="kw">import</span> DHIS2Adapter
 
-adapter = <span class="fn">DHIS2Adapter</span>()
-
-<span class="cm"># Convert analytics API response</span>
-ds = adapter.<span class="fn">from_analytics_response</span>(
-    response       = raw_json,
-    cases_element  = <span class="st">"FTRrcoaog83"</span>,
-    deaths_element = <span class="st">"deaths_uid"</span>,
-)
-<span class="fn">print</span>(ds)
-
-<span class="cm"># Period types supported:</span>
-<span class="cm">#   2024W01   ISO week</span>
-<span class="cm">#   202401    month YYYYMM</span>
-<span class="cm">#   2024Q1    quarter</span>
-<span class="cm">#   2024      year</span>
-
-<span class="cm"># Install with DHIS2 extras</span>
-<span class="cm"># pip install episia[dhis2]</span>
-
-<span class="cm"># Works with PAT token auth too</span>
-<span class="cm"># (username/password are still required by the constructor,</span>
-<span class="cm">#  pass empty strings when authenticating via token)</span>
-client2 = <span class="fn">DHIS2Client</span>(
-    url       = <span class="st">"https://your-instance/dhis"</span>,
-    username  = <span class="st">""</span>,
-    password  = <span class="st">""</span>,
-    api_token = <span class="st">"d2pat_xxxxxxxxxxxx"</span>,
-)</pre>
+      <div class="stage" id="stage" data-speed="-0.06">
+        <div class="stage-head">
+          <strong>SEIR, one million people</strong>
+          <span>epi.seir(...).run()</span>
         </div>
-        <div style="margin-top:1.25rem;padding:1rem 1.25rem;background:var(--surface);border:1px solid var(--border);border-radius:8px;">
-          <div style="font-family:var(--mono);font-size:0.68rem;color:var(--teal);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.6rem;">Supported</div>
-          <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
-            <span class="tag">Basic Auth</span>
-            <span class="tag">PAT token</span>
-            <span class="tag">ISO week</span>
-            <span class="tag">Monthly</span>
-            <span class="tag">Quarterly</span>
-            <span class="tag">DESCENDANTS</span>
-            <span class="tag">WHO AFRO elements</span>
-            <span class="tag">39 tests</span>
-          </div>
+        <svg class="curve" viewBox="0 0 520 300" role="img" aria-label="Epidemic curve of an SEIR model: infections rise, peak around day 85 and fall">
+          <defs>
+            <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="currentColor" stop-opacity=".16"/>
+              <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <line class="axis" x1="14" y1="262" x2="506" y2="262"/>
+          <path class="shade" id="hero-shade" d=""/>
+          <path class="line" id="hero-line" d=""/>
+          <circle class="ring" id="hero-ring" cx="0" cy="0" r="11"/>
+          <text x="14" y="288">day 0</text>
+          <text x="506" y="288" text-anchor="end">day 365</text>
+        </svg>
+        <div class="stage-foot">
+          <div class="metric"><b>4.90</b><span>R0</span></div>
+          <div class="metric"><b>331,751</b><span>peak, day 85</span></div>
+          <div class="metric"><b>99.2%</b><span>infected</span></div>
         </div>
       </div>
     </div>
-  </div>
-</section>
 
-<!-- COMPARISON -->
-<section class="compare-section" id="compare">
-  <div class="section">
-    <div class="container">
+    <div class="wrap">
+      <div class="trust">
+        <span><b>1,700+</b> automated tests</span>
+        <span>Results checked against <b>statsmodels, SciPy and R</b></span>
+        <span>Python <b>3.10 to 3.14</b></span>
+        <span><b>MIT</b> licence, citable with a DOI</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Playground -->
+  <section id="playground">
+    <div class="wrap">
+      <div class="head reveal">
+        <h2>See what fewer contacts change.</h2>
+        <p>Move the sliders. The SEIR model reruns as you drag, and the code below updates to the same two runs in Episia, which give the same numbers.</p>
+      </div>
+
+      <div class="panel play reveal">
+        <form class="controls" id="controls" aria-label="Model parameters">
+          <div class="field">
+            <label for="r0">Basic reproduction number <output id="r0-out" for="r0">2.5</output></label>
+            <input type="range" id="r0" min="1.1" max="6" step="0.1" value="2.5">
+            <small>Average number of people one case infects in a fully susceptible population.</small>
+          </div>
+          <div class="field">
+            <label for="inc">Incubation period <output id="inc-out" for="inc">5 days</output></label>
+            <input type="range" id="inc" min="1" max="14" step="0.5" value="5">
+          </div>
+          <div class="field">
+            <label for="inf">Infectious period <output id="inf-out" for="inf">7 days</output></label>
+            <input type="range" id="inf" min="2" max="21" step="0.5" value="7">
+          </div>
+          <div class="field">
+            <label for="cut">Contact reduction <output id="cut-out" for="cut">30%</output></label>
+            <input type="range" id="cut" min="0" max="80" step="5" value="30">
+            <small>Distancing, school closures or masks lower the transmission rate for the whole epidemic.</small>
+          </div>
+        </form>
+
+        <div class="chart-wrap">
+          <div class="legend" aria-hidden="true">
+            <span><i></i>Infectious, fewer contacts</span>
+            <span><i class="exp"></i>Exposed</span>
+            <span><i class="base"></i>Infectious, no change</span>
+          </div>
+          <svg id="seir" viewBox="0 0 720 320" role="img" aria-label="Number of infectious people over 365 days, with and without fewer contacts">
+            <g class="grid" id="grid"></g>
+            <path class="Iarea" id="p-area" d=""/>
+            <path class="base" id="p-base" d=""/>
+            <path class="E" id="p-e" d=""/>
+            <path class="I" id="p-i" d=""/>
+          </svg>
+          <div class="metrics" aria-live="polite">
+            <div class="metric"><b id="m-peak">0</b><span>peak infectious</span></div>
+            <div class="metric"><b id="m-day">0</b><span>day of the peak</span></div>
+            <div class="metric"><b id="m-size">0%</b><span>ever infected</span></div>
+            <div class="metric"><b id="m-avert">0</b><span>infections averted</span></div>
+          </div>
+          <div class="snippet">
+            <pre id="snippet"></pre>
+            <button class="btn ghost small" type="button" id="copy-snippet">Copy code</button>
+          </div>
+          <p class="note">The chart solves the SEIR equations in JavaScript so it can answer while you drag. Paste the code in the next section to run it with Episia itself.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Real Python in the browser -->
+  <section id="try">
+    <div class="wrap">
+      <div class="head reveal">
+        <h2>Run the real library. Nothing to install.</h2>
+        <p>Python runs inside this page with Pyodide and installs Episia from PyPI. Edit any example and press Run. The first run downloads Python and its scientific packages, about 30 MB, once.</p>
+      </div>
+
+      <div class="panel ide reveal">
+        <div class="ide-left">
+          <div class="tabs" role="tablist" aria-label="Examples">
+            <button class="tab" role="tab" aria-selected="true" data-ex="cohort">Cohort study</button>
+            <button class="tab" role="tab" aria-selected="false" data-ex="seir">Epidemic model</button>
+            <button class="tab" role="tab" aria-selected="false" data-ex="survey">Survey</button>
+            <button class="tab" role="tab" aria-selected="false" data-ex="alerts">Alerts</button>
+          </div>
+          <label class="sr" for="code">Python code</label>
+          <div class="editor">
+            <pre id="hl" aria-hidden="true"></pre>
+            <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+          </div>
+          <div class="run-bar">
+            <span class="hint">Ctrl + Enter to run</span>
+            <button class="btn primary small" type="button" id="run">Run</button>
+          </div>
+        </div>
+        <div class="ide-right">
+          <div class="out-head">
+            <strong>Output</strong>
+            <span class="pill" id="state">Not started</span>
+          </div>
+          <div class="progress" aria-hidden="true"><i id="bar-fill"></i></div>
+          <pre id="out" aria-live="polite"><span class="s">Press Run to start Python in your browser.</span></pre>
+          <div id="fig"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Capabilities -->
+  <section id="features">
+    <div class="wrap">
+      <div class="head reveal">
+        <h2>The daily work of a surveillance unit, in one API.</h2>
+        <p>Every function returns a result you can print, plot, export, or drop into a report.</p>
+      </div>
+      <div class="caps">
+        <article class="cap reveal">
+          <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="6" y="6" width="28" height="28" rx="6"/><path d="M20 6v28M6 20h28"/><circle cx="27" cy="27" r="3" stroke="#e8692c"/></svg>
+          <h3>Measures of association</h3>
+          <p>Risk and odds ratios with Katz, Woolf, score or exact intervals, Mantel-Haenszel for stratified data, attributable fractions, chi-square and Fisher tests.</p>
+        </article>
+        <article class="cap reveal">
+          <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 30h30"/><path d="M8 26l6-6 5 4 7-10 6 6"/><circle cx="26" cy="14" r="3" stroke="#e8692c"/></svg>
+          <h3>Surveillance and alerts</h3>
+          <p>Weekly counts from CSV or DHIS2, aggregation by week or district, alerts on a threshold, a z-score or the historical endemic channel, reporting completeness.</p>
+        </article>
+        <article class="cap reveal">
+          <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 32c6 0 8-2 11-10s5-14 8-14 5 8 8 14c2 4 3 6 5 6"/><circle cx="33" cy="28" r="3" stroke="#e8692c"/></svg>
+          <h3>Epidemic models</h3>
+          <p>SIR, SEIR and SEIRD with one <code>.run()</code>, intervention scenarios, Monte Carlo sensitivity analysis, calibration to weekly cases, R(t) with the Cori method.</p>
+        </article>
+        <article class="cap reveal">
+          <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="18" r="11"/><path d="M26 26l8 8"/><circle cx="18" cy="18" r="3" stroke="#e8692c"/></svg>
+          <h3>Diagnostic tests</h3>
+          <p>Sensitivity, specificity, predictive values at any prevalence, likelihood ratios with intervals, ROC curves with the optimal threshold.</p>
+        </article>
+        <article class="cap reveal">
+          <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M10 34V10l6-4h14v28z"/><path d="M15 16h10M15 22h10M15 28h6"/><circle cx="30" cy="30" r="3" stroke="#e8692c"/></svg>
+          <h3>Reports that travel</h3>
+          <p>One call turns a result into an HTML report that embeds its charts and opens on any computer, offline. Markdown and JSON too.</p>
+        </article>
+        <article class="cap reveal">
+          <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="6" y="9" width="28" height="20" rx="3"/><path d="M14 34h12M20 29v5"/><circle cx="20" cy="19" r="3" stroke="#e8692c"/></svg>
+          <h3>Study planning</h3>
+          <p>Sample sizes for surveys, cohort and case-control studies and diagnostic accuracy, each with the formula it uses.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Validation -->
+  <section id="validation">
+    <div class="wrap trust-grid">
       <div class="reveal">
-        <div class="section-label">Comparison</div>
-        <h2 class="section-title">How Episia compares</h2>
-        <div class="divider"></div>
-        <p class="section-sub">Episia fills a gap no other Python library addresses with full biostatistics, epidemic modelling, DHIS2 integration, and automated reporting in a single validated package built for African public health.</p>
-      </div>
-      <div class="compare-wrap reveal reveal-d1">
-        <table class="compare-table">
-          <thead>
-            <tr>
-              <th>Package</th>
-              <th>Language</th>
-              <th>Biostatistics</th>
-              <th>Epidemic models</th>
-              <th>DHIS2</th>
-              <th>Visualization</th>
-              <th>Reports</th>
-              <th>Validated</th>
-              <th>Tests</th>
-              <th>Updated</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="episia-row">
-              <td><span class="pkg-name episia">Episia</span></td>
-              <td><span class="lang-badge lang-python">Python</span></td>
-              <td><span class="check">Yes</span> - full</td>
-              <td><span class="check">Yes</span> - SIR / SEIR / SEIRD + calibration + sensitivity</td>
-              <td><span class="check">Yes</span> - native</td>
-              <td><span class="check">Yes</span> - Plotly + Matplotlib</td>
-              <td><span class="check">Yes</span> - HTML</td>
-              <td><span class="check">Yes</span> - OpenEpi 45/45</td>
-              <td class="episia-val">1497</td>
-              <td class="episia-val">2026</td>
-            </tr>
-            <tr>
-              <td><span class="pkg-name">epiR</span></td>
-              <td><span class="lang-badge lang-r">R</span></td>
-              <td><span class="check">Yes</span> - full</td>
-              <td><span class="none-val">-</span></td>
-              <td><span class="none-val">-</span></td>
-              <td><span class="partial">Partial</span> - Base R</td>
-              <td><span class="none-val">-</span></td>
-              <td><span class="check">Yes</span></td>
-              <td>~300</td>
-              <td>2024</td>
-            </tr>
-            <tr>
-              <td><span class="pkg-name">EpiEstim</span></td>
-              <td><span class="lang-badge lang-r">R</span></td>
-              <td><span class="none-val">-</span></td>
-              <td><span class="partial">Partial</span> - R(t) only</td>
-              <td><span class="none-val">-</span></td>
-              <td><span class="partial">Partial</span> - ggplot2</td>
-              <td><span class="none-val">-</span></td>
-              <td><span class="check">Yes</span></td>
-              <td>-</td>
-              <td>2023</td>
-            </tr>
-            <tr>
-              <td><span class="pkg-name">EpiPy</span></td>
-              <td><span class="lang-badge lang-python">Python</span></td>
-              <td><span class="partial">Partial</span> - basic</td>
-              <td><span class="partial">Partial</span> - SIR / SEIR</td>
-              <td><span class="none-val">-</span></td>
-              <td><span class="partial">Partial</span> - Matplotlib</td>
-              <td><span class="none-val">-</span></td>
-              <td><span class="none-val">-</span></td>
-              <td>~200</td>
-              <td>2021</td>
-            </tr>
-            <tr>
-              <td><span class="pkg-name">PyEpiLib</span></td>
-              <td><span class="lang-badge lang-python">Python</span></td>
-              <td><span class="none-val">-</span></td>
-              <td><span class="partial">Partial</span> - SIR only</td>
-              <td><span class="none-val">-</span></td>
-              <td><span class="partial">Partial</span> - Matplotlib</td>
-              <td><span class="none-val">-</span></td>
-              <td><span class="none-val">-</span></td>
-              <td>&lt;100</td>
-              <td>2022</td>
-            </tr>
-            <tr>
-              <td><span class="pkg-name">Statsmodels</span></td>
-              <td><span class="lang-badge lang-python">Python</span></td>
-              <td><span class="partial">Partial</span> - general stats</td>
-              <td><span class="none-val">-</span></td>
-              <td><span class="none-val">-</span></td>
-              <td><span class="partial">Partial</span> - Matplotlib</td>
-              <td><span class="none-val">-</span></td>
-              <td><span class="check">Yes</span></td>
-              <td>5000+</td>
-              <td>2024</td>
-            </tr>
-          </tbody>
-        </table>
-        <p style="font-size:0.7rem;color:var(--text-dim);font-family:var(--mono);margin-top:0.75rem;">Partial = limited scope or single backend. Yes = full coverage of that capability.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- QUICKSTART -->
-<section class="section" id="quickstart">
-  <div class="container">
-    <div class="two-col">
-      <div class="reveal">
-        <div class="section-label">Quick start</div>
-        <h2 class="section-title">From zero to epidemic report<br>in 10 lines</h2>
-        <div class="divider"></div>
-        <p class="section-sub">No configuration required - sane defaults throughout. The simplest case is always the cleanest.</p>
-        <br>
-        <a class="btn-primary" href="https://episia.readthedocs.io/en/latest/index.html" target="_blank">Full documentation &rarr;</a>
-      </div>
-      <div class="reveal reveal-d1">
-        <div class="code-block">
-          <div class="code-topbar">
-            <span class="code-filename">quickstart.py</span>
-            <div class="chart-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
-          </div>
-<pre><span class="kw">from</span> episia.models <span class="kw">import</span> SEIRModel
-<span class="kw">from</span> episia.models.parameters <span class="kw">import</span> SEIRParameters
-<span class="kw">from</span> episia <span class="kw">import</span> report_from_model
-
-params = <span class="fn">SEIRParameters</span>(
-    N=<span class="nm">22_100_000</span>,   <span class="cm"># Burkina Faso population</span>
-    I0=<span class="nm">1</span>, E0=<span class="nm">10</span>,
-    beta=<span class="nm">0.35</span>, sigma=<span class="nm">1</span>/<span class="nm">5.2</span>, gamma=<span class="nm">1</span>/<span class="nm">14</span>,
-    t_span=(<span class="nm">0</span>, <span class="nm">365</span>),
-)
-result = <span class="fn">SEIRModel</span>(params).<span class="fn">run</span>()
-
-report = <span class="fn">report_from_model</span>(result,
-    title=<span class="st">"SEIR Analysis"</span>,
-    author=<span class="st">"Dr. Ouedraogo"</span>,
-    institution=<span class="st">"Xcept-Health"</span>,
-)
-report.<span class="fn">save_html</span>(<span class="st">"report.html"</span>)
-report.<span class="fn">save_markdown</span>(<span class="st">"report.md"</span>)</pre>
+        <h2>Numbers you can defend.</h2>
+        <p style="color:var(--muted);margin:0 0 8px">Every statistical result is compared with an established, independent implementation, never with Episia's own output. These comparisons run as tests on every change.</p>
+        <div class="facts">
+          <div class="fact"><span class="ring" aria-hidden="true"></span><p><b>Open peer review.</b> Episia is being reviewed by <a href="https://github.com/pyOpenSci/software-submission/issues/317">pyOpenSci</a>, in public. Every reviewer finding and its fix is on GitHub.</p></div>
+          <div class="fact"><span class="ring" aria-hidden="true"></span><p><b>Rerun it yourself.</b> The <a href="https://github.com/Xcept-Health/episia/blob/main/examples/validation.ipynb">validation notebook</a> shows each comparison side by side.</p></div>
+          <div class="fact"><span class="ring" aria-hidden="true"></span><p><b>Cite it.</b> Archived on Zenodo, <a href="https://doi.org/10.5281/zenodo.19429373">DOI 10.5281/zenodo.19429373</a>, with a <a href="https://doi.org/10.64898/2026.04.17.26350337">preprint on medRxiv</a>.</p></div>
         </div>
-        <div class="code-block" style="margin-top:0.85rem;">
-          <div class="code-topbar"><span class="code-filename">terminal</span></div>
-          <pre><span class="op">$</span> pip install episia
-<span class="op">$</span> pip install episia[dhis2]   <span class="cm"># with DHIS2 support</span></pre>
+      </div>
+      <ul class="panel checks reveal" aria-label="What is checked, and against what">
+        <li><span>2x2 measures, intervals and p-values</span><span>statsmodels</span></li>
+        <li><span>Proportion intervals, five methods</span><span>statsmodels</span></li>
+        <li><span>Chi-square and Fisher's exact test</span><span>SciPy</span></li>
+        <li><span>Exact odds-ratio interval</span><span>R fisher.test</span></li>
+        <li><span>Mantel-Haenszel and Breslow-Day</span><span>statsmodels</span></li>
+        <li><span>Likelihood-ratio intervals</span><span>statsmodels</span></li>
+        <li><span>Logistic regression</span><span>statsmodels</span></li>
+        <li><span>SIR final size, SEIR trajectories</span><span>analytic, SciPy</span></li>
+        <li><span>R(t), Cori estimator</span><span>renewal process</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Audience -->
+  <section id="who">
+    <div class="wrap">
+      <div class="head reveal">
+        <h2>Built where the connection drops.</h2>
+        <p>Episia was born in Ouagadougou, Burkina Faso, where analyses often run on one laptop with an unreliable connection. It is made for that reality, wherever it happens.</p>
+      </div>
+      <div class="people">
+        <div class="person reveal">
+          <h3>Surveillance and outbreak teams</h3>
+          <p>Epidemiologists in ministries of health, district teams, NGOs and field missions who need answers from this week's data, on site.</p>
+        </div>
+        <div class="person reveal">
+          <h3>Teachers and trainees</h3>
+          <p>Field epidemiology training programmes and schools of public health: one free, documented tool instead of a stack of calculators.</p>
+        </div>
+        <div class="person reveal">
+          <h3>Public health data teams</h3>
+          <p>Analysts who already work in Python and want epidemiological measures and DHIS2 data inside their pipelines.</p>
         </div>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- MODELS -->
-<section class="section" id="models" style="background:var(--bg2); border-top:1px solid var(--border);">
-  <div class="container">
-    <div class="reveal">
-      <div class="section-label">Models</div>
-      <h2 class="section-title">Supported epidemic models</h2>
-      <div class="divider"></div>
-      <p class="section-sub">Each model shares the same <code>ModelResult</code> output format consistent API, consistent plots.</p>
-    </div>
-    <table class="models-table reveal reveal-d1">
-      <thead>
-        <tr><th>Model</th><th>Compartments</th><th>Best for</th><th>Tags</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><div class="model-name">SIRModel</div></td>
-          <td><div class="model-comp">S &rarr; I &rarr; R</div></td>
-          <td>Simple outbreaks, fast dynamics</td>
-          <td><span class="pill">SIR</span></td>
-        </tr>
-        <tr>
-          <td><div class="model-name">SEIRModel</div></td>
-          <td><div class="model-comp">S &rarr; E &rarr; I &rarr; R</div></td>
-          <td>Diseases with incubation period (influenza, COVID-19, meningitis)</td>
-          <td><span class="pill">SEIR</span><span class="pill">incubation</span></td>
-        </tr>
-        <tr>
-          <td><div class="model-name">SEIRDModel</div></td>
-          <td><div class="model-comp">S &rarr; E &rarr; I &rarr; R + D</div></td>
-          <td>Outbreaks with significant mortality (Ebola, cholera)</td>
-          <td><span class="pill">SEIRD</span><span class="pill">mortality</span><span class="pill">CFR</span></td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<!-- CHANGELOG -->
-<section class="changelog-section" id="changelog">
-  <div class="section">
-    <div class="container">
-      <div class="reveal">
-        <div class="section-label">Release history</div>
-        <h2 class="section-title">Changelog</h2>
-        <div class="divider"></div>
-        <p class="section-sub">Pulled live from <a href="https://github.com/Xcept-Health/episia/releases" target="_blank" style="color:var(--teal);">GitHub Releases</a>  expand to browse without leaving the page.</p>
-      </div>
-      <details class="changelog-details reveal reveal-d1" id="changelog-details">
-        <summary>
-          <div class="changelog-summary-left">
-            <svg class="changelog-chevron" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
-            <span>View release history</span>
-          </div>
-          <span class="changelog-count" id="changelog-count">&hellip;</span>
-        </summary>
-        <div class="changelog-body" id="changelog-body">
-          <div class="changelog-status">Loading releases from GitHub&hellip;</div>
+  <!-- Final call to action -->
+  <section style="padding-top:0">
+    <div class="wrap">
+      <div class="panel final reveal">
+        <h2>Start with one line.</h2>
+        <p>Install Episia, open the quickstart, and run your first analysis in a few minutes.</p>
+        <div class="cta-row">
+          <button class="btn primary" type="button" data-copy="pip install episia">Copy pip install episia</button>
+          <a class="btn ghost" href="https://episia.readthedocs.io/en/latest/quickstart.html">Read the quickstart</a>
+          <a class="btn ghost" href="https://github.com/Xcept-Health/episia">Star on GitHub</a>
         </div>
-      </details>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
+</main>
 
 <footer>
-  <div class="footer-logo"><span>Epi</span>sia<span>..</span></div>
-  <p class="footer-sub">A project by <strong>Xcept-Health</strong> &middot; Built for low-resource epidemiology in Africa</p>
-  <div class="footer-links">
-    <a href="https://github.com/Xcept-Health/episia" target="_blank">GitHub</a>
-    <a href="https://github.com/Xcept-Health/episia/issues" target="_blank">Issues</a>
-    <a href="https://github.com/Xcept-Health/episia/blob/main/examples/validation.ipynb" target="_blank">Validation</a>
-    <a href="https://github.com/Xcept-Health/episia/releases" target="_blank">Changelog</a>
-    <a href="https://github.com/Xcept-Health/episia/blob/main/LICENSE.txt" target="_blank">MIT License</a>
-    <a href="https://xcept-health.com" target="_blank">Xcept-Health</a>
+  <div class="wrap">
+    <div>
+      <p>Episia is an open-source project by <a href="https://xcept-health.com">Xcept-Health</a>, Ouagadougou, Burkina Faso.</p>
+      <p>Latest release <span id="latest">v0.1.4</span>, MIT licence.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="https://episia.readthedocs.io">Documentation</a>
+      <a href="https://github.com/Xcept-Health/episia/releases">Releases</a>
+      <a href="https://github.com/Xcept-Health/episia/issues">Report a problem</a>
+      <a href="https://pypi.org/project/episia/">PyPI</a>
+    </nav>
   </div>
-  <p class="footer-copy">&copy; 2026 Xcept-Health &middot; Ouagadougou, Burkina Faso &middot; <span id="footer-version">v0.1.3</span></p>
 </footer>
 
 <script>
-const root = document.documentElement;
-const toggle = document.getElementById('themeToggle');
-toggle.addEventListener('click', () => {
-  const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-  root.setAttribute('data-theme', next);
-  localStorage.setItem('episia-theme', next);
-});
-const saved = localStorage.getItem('episia-theme');
-if (saved) root.setAttribute('data-theme', saved);
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => Math.round(n).toLocaleString("en-US");
 
-function solveSEIR(N, E0, I0, beta, sigma, gamma, days) {
-  let S = N-E0-I0, E = E0, I = I0, R = 0;
-  const dt = 0.5, res = {S:[],E:[],I:[],R:[]};
-  for (let t = 0; t < days; t += dt) {
-    const nE = beta*S*I/N, nI = sigma*E, nR = gamma*I;
-    S -= nE*dt; E += (nE-nI)*dt; I += (nI-nR)*dt; R += nR*dt;
-    if (t%1 < dt) { res.S.push(S); res.E.push(E); res.I.push(I); res.R.push(R); }
+  // ---------- SEIR solver (RK4), shared by the hero and the playground ----------
+  function seir({ r0, inc, inf, cut = 0, day = 1e9, N = 1e6, I0 = 10, E0 = 50, days = 365, dt = 0.25 }) {
+    const sigma = 1 / inc, gamma = 1 / inf, beta0 = r0 * gamma;
+    let S = N - I0 - E0, E = E0, I = I0, R = 0;
+    const out = { t: [], E: [], I: [], S: [] };
+    const f = (t, S, E, I) => {
+      const beta = t >= day ? beta0 * (1 - cut) : beta0;
+      const inf_ = beta * S * I / N;
+      return [-inf_, inf_ - sigma * E, sigma * E - gamma * I];
+    };
+    const steps = Math.round(days / dt);
+    for (let k = 0; k <= steps; k++) {
+      const t = k * dt;
+      if (k % 4 === 0) { out.t.push(t); out.S.push(S); out.E.push(E); out.I.push(I); }
+      const a = f(t, S, E, I);
+      const b = f(t + dt / 2, S + dt / 2 * a[0], E + dt / 2 * a[1], I + dt / 2 * a[2]);
+      const c = f(t + dt / 2, S + dt / 2 * b[0], E + dt / 2 * b[1], I + dt / 2 * b[2]);
+      const d = f(t + dt, S + dt * c[0], E + dt * c[1], I + dt * c[2]);
+      S += dt / 6 * (a[0] + 2 * b[0] + 2 * c[0] + d[0]);
+      E += dt / 6 * (a[1] + 2 * b[1] + 2 * c[1] + d[1]);
+      I += dt / 6 * (a[2] + 2 * b[2] + 2 * c[2] + d[2]);
+      R = N - S - E - I;
+    }
+    out.N = N; out.everInfected = (N - S) / N;
+    return out;
   }
-  return res;
-}
+  const pathOf = (xs, ys, X, Y) => xs.map((x, i) => (i ? "L" : "M") + X(x).toFixed(1) + " " + Y(ys[i]).toFixed(1)).join("");
 
-(function(){
-  const canvas = document.getElementById('seir-canvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const N = 22100000;
-  const data = solveSEIR(N, 10, 1, 0.35, 1/5.2, 1/14, 365);
-  const days = data.S.length;
-  let progress = 0;
-  function resize(){
-    const dpr = devicePixelRatio||1;
-    const r = canvas.getBoundingClientRect();
-    canvas.width = r.width*dpr; canvas.height = r.height*dpr;
-    ctx.scale(dpr,dpr);
-  }
-  function draw(p) {
-    const r = canvas.getBoundingClientRect();
-    const W = r.width, H = r.height;
-    const pad = {t:8,r:8,b:28,l:44};
-    const pw = W-pad.l-pad.r, ph = H-pad.t-pad.b;
-    ctx.clearRect(0,0,W,H);
-    const n = Math.max(2, Math.floor(p*days));
-    const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
-    const colors = { S:'#a0c4f8', E:'#f5a623', I:'#2997ff', R:'#e05c5c' };
-    ctx.strokeStyle = isDark ? 'rgba(41,151,255,0.06)' : 'rgba(0,80,180,0.05)';
-    ctx.lineWidth = 1;
-    for (let g=0;g<=4;g++){
-      const y = pad.t+(g/4)*ph;
-      ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+pw,y); ctx.stroke();
-    }
-    ctx.fillStyle = isDark ? '#546e7a' : '#94a3b8';
-    ctx.font = '9.5px IBM Plex Mono, monospace';
-    ctx.textAlign = 'right';
-    for (let g=0;g<=4;g++){
-      const v = Math.round((1-g/4)*N/1e6);
-      ctx.fillText(v+'M', pad.l-5, pad.t+(g/4)*ph+3);
-    }
-    ctx.textAlign='center';
-    for (let d=0;d<=365;d+=90){ ctx.fillText('d'+d, pad.l+(d/364)*pw, H-5); }
-    const xOf = i => pad.l + (i/(days-1))*pw;
-    const yOf = v => pad.t + ph - (v/N)*ph;
-    ['R','S','E','I'].forEach(k => {
-      ctx.beginPath();
-      ctx.strokeStyle = colors[k];
-      ctx.lineWidth = k==='I' ? 2.5 : 1.8;
-      ctx.shadowColor = colors[k];
-      ctx.shadowBlur  = k==='I' ? 10 : 4;
-      for (let i=0;i<n;i++){
-        const x = xOf(i), y = yOf(data[k][i]);
-        i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
-      }
-      ctx.stroke(); ctx.shadowBlur=0;
-    });
-    if (n>10){
-      const pi = data.I.slice(0,n).indexOf(Math.max(...data.I.slice(0,n)));
-      ctx.beginPath(); ctx.arc(xOf(pi),yOf(data.I[pi]),4,0,Math.PI*2);
-      ctx.fillStyle='#2997ff'; ctx.fill();
-    }
-  }
-  function animate(){
-    progress += 0.013;
-    if (progress>=1){ progress=1; draw(1); return; }
-    draw(progress);
-    requestAnimationFrame(animate);
-  }
-  const obs = new IntersectionObserver(e=>{
-    if(e[0].isIntersecting){ resize(); progress=0; animate(); obs.disconnect(); }
-  },{threshold:0.3});
-  obs.observe(canvas);
-  window.addEventListener('resize',()=>{ resize(); draw(progress); });
-})();
+  // ---------- Hero curve: the README quickstart model ----------
+  (function hero() {
+    const sim = seir({ r0: 4.9, inc: 5.2, inf: 14 });
+    const max = Math.max(...sim.I);
+    const X = (t) => 14 + t / 365 * 492, Y = (v) => 262 - v / max * 228;
+    const d = pathOf(sim.t, sim.I, X, Y);
+    const line = $("hero-line");
+    line.setAttribute("d", d);
+    $("hero-shade").setAttribute("d", d + `L${X(365)} 262L${X(0)} 262Z`);
+    const k = sim.I.indexOf(max);
+    $("hero-ring").setAttribute("cx", X(sim.t[k])); $("hero-ring").setAttribute("cy", Y(max));
+    line.style.setProperty("--len", Math.ceil(line.getTotalLength()));
+  })();
 
-function drawMiniChart(id, N, b, s, g, colors){
-  const canvas = document.getElementById(id);
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const dpr = devicePixelRatio||1;
-  const r = canvas.getBoundingClientRect();
-  canvas.width = r.width*dpr; canvas.height = r.height*dpr;
-  ctx.scale(dpr,dpr);
-  const W = r.width, H = r.height;
-  const data = solveSEIR(N, 50, 10, b, s, g, 200);
-  const n = data.S.length;
-  ['R','S','E','I'].forEach(k=>{
-    const col = colors[k];
-    ctx.beginPath(); ctx.strokeStyle=col; ctx.lineWidth=1.8;
-    ctx.shadowColor=col; ctx.shadowBlur=k==='I'?6:2;
-    data[k].forEach((v,i)=>{
-      const x = (i/(n-1))*W, y = H-(v/N)*H;
-      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
-    });
-    ctx.stroke(); ctx.shadowBlur=0;
+  // ---------- Playground ----------
+  const ids = ["r0", "inc", "inf", "cut"];
+  const W = 720, H = 320, L = 52, Rr = 12, T = 14, B = 34;
+  const grid = $("grid");
+  function render() {
+    const v = Object.fromEntries(ids.map((id) => [id, parseFloat($(id).value)]));
+    ids.forEach((id) => { const el = $(id); el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min) * 100) + "%"); });
+    $("r0-out").textContent = v.r0.toFixed(1);
+    $("inc-out").textContent = v.inc + " days";
+    $("inf-out").textContent = v.inf + " days";
+    $("cut-out").textContent = v.cut + "%";
+
+    const base = seir({ r0: v.r0, inc: v.inc, inf: v.inf });
+    const run = seir({ r0: v.r0, inc: v.inc, inf: v.inf, cut: v.cut / 100, day: 0 });
+    const max = Math.max(...base.I, ...run.I, 1);
+    const X = (t) => L + t / 365 * (W - L - Rr), Y = (y) => H - B - y / max * (H - T - B);
+
+    // grid and axis labels
+    let g = "";
+    for (let i = 0; i <= 4; i++) {
+      const y = Y(max * i / 4);
+      g += `<line x1="${L}" x2="${W - Rr}" y1="${y}" y2="${y}"/><text x="${L - 10}" y="${y + 4}" text-anchor="end">${i ? Math.round(max * i / 4 / 1000) + "k" : "0"}</text>`;
+    }
+    for (const t of [0, 90, 180, 270, 365]) g += `<text x="${X(t)}" y="${H - 10}" text-anchor="middle">day ${t}</text>`;
+    grid.innerHTML = g;
+
+    const dI = pathOf(run.t, run.I, X, Y);
+    $("p-i").setAttribute("d", dI);
+    $("p-area").setAttribute("d", dI + `L${X(365)} ${Y(0)}L${X(0)} ${Y(0)}Z`);
+    $("p-e").setAttribute("d", pathOf(run.t, run.E, X, Y));
+    $("p-base").setAttribute("d", pathOf(base.t, base.I, X, Y));
+    $("p-base").style.display = v.cut > 0 ? "" : "none";
+
+    const peak = Math.max(...run.I);
+    $("m-peak").textContent = fmt(peak);
+    $("m-day").textContent = fmt(run.t[run.I.indexOf(peak)]);
+    $("m-size").textContent = (run.everInfected * 100).toFixed(1) + "%";
+    $("m-avert").textContent = fmt(Math.max(0, (base.everInfected - run.everInfected) * run.N));
+
+    const r = (x) => +x.toFixed(5);
+    const beta = v.r0 / v.inf;
+    $("snippet").textContent =
+`from episia import epi
+
+def run(beta):
+    return epi.seir(N=1_000_000, I0=10, E0=50, beta=beta,
+                    sigma=1/${v.inc}, gamma=1/${v.inf}).run()
+
+before = run(${r(beta)})
+after = run(${r(beta)} * (1 - ${v.cut / 100}))   # ${v.cut}% fewer contacts
+print(after)
+print(f"Infections averted: {(before.final_size - after.final_size) * 1_000_000:,.0f}")`;
+  }
+  let raf = 0;
+  ids.forEach((id) => $(id).addEventListener("input", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); }));
+  render();
+
+  // ---------- Copy buttons ----------
+  async function copyText(text, btn, label) {
+    try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; }
+    catch (e) { btn.textContent = "Press Ctrl + C"; }
+    setTimeout(() => { btn.textContent = label; }, 1600);
+  }
+  $("copy").addEventListener("click", (e) => copyText($("cmd").textContent, e.currentTarget, "Copy"));
+  $("copy-snippet").addEventListener("click", (e) => copyText($("snippet").textContent, e.currentTarget, "Copy code"));
+  document.querySelectorAll("[data-copy]").forEach((b) => {
+    const label = b.textContent;
+    b.addEventListener("click", () => copyText(b.dataset.copy, b, label));
   });
-}
 
-const obs2 = new IntersectionObserver(e=>{
-  if(e[0].isIntersecting){
-    drawMiniChart('mini-seir', 1e6, 0.35, 1/5.2, 1/14,
-      {S:'rgba(160,196,248,0.5)',E:'rgba(245,166,35,0.6)',I:'#2997ff',R:'rgba(224,92,92,0.5)'});
-    obs2.disconnect();
+  // ---------- Examples ----------
+  const EXAMPLES = {
+    cohort:
+`from episia import epi
+
+# A vaccine cohort: 12 cases among 3,000 vaccinated,
+# 87 cases among 3,000 unvaccinated.
+# Episia's 2x2 layout:
+#   a = exposed cases       b = unexposed cases
+#   c = exposed non-cases   d = unexposed non-cases
+rr = epi.risk_ratio(a=12, b=87, c=2988, d=2913)
+print(rr)
+print(f"p-value: {rr.p_value:.2e}")
+ve, lo, hi = 1 - rr.estimate, 1 - rr.ci_upper, 1 - rr.ci_lower
+print(f"Vaccine efficacy: {ve:.1%} (95% CI {lo:.1%} to {hi:.1%})")
+
+# Exact interval, as in Fisher's test
+orr = epi.odds_ratio(a=12, b=87, c=2988, d=2913, method="exact")
+print(orr)`,
+    seir:
+`from episia import epi
+
+model = epi.seir(N=1_000_000, I0=10, E0=50,
+                 beta=0.35, sigma=1/5.2, gamma=1/14)
+result = model.run()
+print(result)
+
+show(result.plot())   # interactive chart below`,
+    survey:
+`from episia import epi
+
+# 45 positive tests among 200 people surveyed
+for method in ["wilson", "exact", "agresti_coull"]:
+    p = epi.proportion_ci(k=45, n=200, method=method)
+    print(f"{method:14s} {p}")
+
+# Diagnostic accuracy of a rapid test
+dx = epi.diagnostic(tp=80, fp=10, fn=20, tn=90)
+print(f"\\nSensitivity {dx.sensitivity:.1%}, specificity {dx.specificity:.1%}")
+print(f"LR+ {dx.lr_positive:.1f}, LR- {dx.lr_negative:.2f}")`,
+    alerts:
+`import numpy as np
+import pandas as pd
+from episia.data.surveillance import AlertEngine, SurveillanceDataset
+
+# Four years of daily cases, with an outbreak in March 2023
+rng = np.random.default_rng(1)
+dates = pd.date_range("2020-01-01", "2023-12-31", freq="D")
+cases = rng.poisson(5, len(dates))
+outbreak = (dates >= "2023-03-01") & (dates < "2023-04-15")
+cases[outbreak] += rng.poisson(9, outbreak.sum())
+
+ds = SurveillanceDataset(pd.DataFrame({"date": dates, "cases": cases}))
+alerts = AlertEngine(ds).run(use_endemic_channel=True,
+                             historical_years=[2020, 2021, 2022],
+                             zscore_threshold=99)
+recent = [a for a in alerts if pd.Timestamp(a.period).year == 2023]
+print(f"{len(recent)} weeks of 2023 above the historical P75")
+print("Highest, relative to the usual level:")
+for a in sorted(recent, key=lambda a: a.value / a.threshold, reverse=True)[:5]:
+    print(" ", a.message)`,
+  };
+  const code = $("code"), hl = $("hl");
+  const tabs = document.querySelectorAll(".tab");
+  const KW = /^(?:from|import|as|def|return|for|in|if|elif|else|while|with|lambda|and|or|not|is|None|True|False|print|await|async|try|except|class|pass|break|continue)$/;
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  function highlight(src) {
+    const re = /(#[^\n]*)|((?:[rfbRFB]{1,2})?(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'))|(\b\d[\d_]*(?:\.\d+)?(?:e[-+]?\d+)?\b)|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)/g;
+    let out = "", last = 0, m;
+    while ((m = re.exec(src))) {
+      out += esc(src.slice(last, m.index)); last = re.lastIndex;
+      const s = esc(m[0]);
+      if (m[1]) out += `<span class="tok-c">${s}</span>`;
+      else if (m[2]) out += `<span class="tok-s">${s}</span>`;
+      else if (m[3]) out += `<span class="tok-n">${s}</span>`;
+      else if (KW.test(m[0])) out += `<span class="tok-k">${s}</span>`;
+      else if (m[4]) out += `<span class="tok-f">${s}</span>`;
+      else out += s;
+    }
+    return out + esc(src.slice(last)) + "\n";
   }
-},{threshold:0.1});
-const ms = document.getElementById('mini-seir');
-if(ms) obs2.observe(ms);
-
-new MutationObserver(()=>{
-  drawMiniChart('mini-seir', 1e6, 0.35, 1/5.2, 1/14,
-    {S:'rgba(160,196,248,0.5)',E:'rgba(245,166,35,0.6)',I:'#2997ff',R:'rgba(224,92,92,0.5)'});
-}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-
-const reveals = document.querySelectorAll('.reveal');
-const io = new IntersectionObserver(entries=>{
-  entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('on'); io.unobserve(e.target); } });
-},{threshold:0.1});
-reveals.forEach(el=>io.observe(el));
-
-// --- Live version badge + changelog dropdown, fed by the GitHub Releases API ---
-(function () {
-  const REPO = 'Xcept-Health/episia';
-  const body  = document.getElementById('changelog-body');
-  const count = document.getElementById('changelog-count');
-  const heroV = document.getElementById('hero-version');
-  const footV = document.getElementById('footer-version');
-
-  function escapeHtml(str) {
-    return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const paint = () => { hl.innerHTML = highlight(code.value); hl.scrollTop = code.scrollTop; hl.scrollLeft = code.scrollLeft; };
+  code.addEventListener("input", paint);
+  code.addEventListener("scroll", () => { hl.scrollTop = code.scrollTop; hl.scrollLeft = code.scrollLeft; });
+  function selectExample(name) {
+    tabs.forEach((t) => t.setAttribute("aria-selected", t.dataset.ex === name));
+    code.value = EXAMPLES[name]; code.scrollTop = 0; code.scrollLeft = 0; paint();
   }
+  tabs.forEach((t) => t.addEventListener("click", () => selectExample(t.dataset.ex)));
+  selectExample("cohort");
 
-  function timeAgo(iso) {
-    const d = new Date(iso);
-    const days = Math.floor((Date.now() - d.getTime()) / 86400000);
-    if (days < 1) return 'today';
-    if (days === 1) return 'yesterday';
-    if (days < 30) return days + 'd ago';
-    if (days < 365) return Math.floor(days / 30) + 'mo ago';
-    return Math.floor(days / 365) + 'y ago';
+  // ---------- Python in the browser (Pyodide) ----------
+  const out = $("out"), state = $("state"), fill = $("bar-fill"), runBtn = $("run"), fig = $("fig");
+  const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/";
+  const PLOTLY = "https://cdn.plot.ly/plotly-2.35.2.min.js";
+  let py = null, ready = false, booting = null;
+  const setState = (text, cls, pct) => {
+    state.textContent = text; state.className = "pill " + (cls || "");
+    if (pct !== undefined) fill.style.width = pct + "%";
+  };
+  const line = (text, cls) => {
+    const s = document.createElement("span"); if (cls) s.className = cls;
+    s.textContent = text + "\n"; out.appendChild(s);
+  };
+  const loadScript = (src) => new Promise((ok, ko) => {
+    const s = document.createElement("script"); s.src = src; s.onload = ok;
+    s.onerror = () => ko(new Error("Could not download " + src)); document.head.appendChild(s);
+  });
+  window.episiaShow = async (json) => {
+    if (!window.Plotly) await loadScript(PLOTLY);
+    const f = JSON.parse(json);
+    f.layout = Object.assign({}, f.layout, { paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", font: { color: getComputedStyle(document.documentElement).getPropertyValue("--muted").trim(), family: "Outfit, sans-serif" }, margin: { l: 50, r: 16, t: 40, b: 40 } });
+    const div = document.createElement("div"); div.style.height = "360px"; fig.appendChild(div);
+    window.Plotly.newPlot(div, f.data, f.layout, { responsive: true, displaylogo: false });
+  };
+  async function boot() {
+    out.textContent = "";
+    const t0 = performance.now();
+    setState("Downloading Python", "busy", 10);
+    line("Starting Python in your browser...", "s");
+    if (!window.loadPyodide) await loadScript(PYODIDE + "pyodide.js");
+    py = py || await loadPyodide({ indexURL: PYODIDE });
+    setState("Loading the scientific stack", "busy", 35);
+    line("Loading NumPy, SciPy, pandas, Matplotlib, scikit-learn and statsmodels...", "s");
+    await py.loadPackage(["micropip", "numpy", "scipy", "pandas", "matplotlib", "scikit-learn", "statsmodels"]);
+    setState("Installing Episia", "busy", 75);
+    line("Installing Plotly and Episia from PyPI...", "s");
+    await py.runPythonAsync(`
+import micropip
+await micropip.install(["plotly", "episia"])
+import matplotlib
+matplotlib.use("Agg")
+import js, episia
+def show(fig):
+    """Draw a Plotly figure below the output."""
+    js.episiaShow(fig.to_json())
+print(f"Episia {episia.__version__} ready")
+`);
+    ready = true;
+    setState("Ready", "ok", 100);
+    line(`Ready in ${((performance.now() - t0) / 1000).toFixed(0)} s. Next runs are instant.`, "s");
+    line("");
   }
-
-  fetch(`https://api.github.com/repos/${REPO}/releases?per_page=15`, {
-    headers: { 'Accept': 'application/vnd.github+json' }
-  })
-    .then(r => { if (!r.ok) throw new Error('GitHub API ' + r.status); return r.json(); })
-    .then(releases => {
-      if (!Array.isArray(releases) || releases.length === 0) {
-        if (body) body.innerHTML = `<div class="changelog-status">No published releases yet  see <a href="https://github.com/${REPO}/commits/main" target="_blank">recent commits</a>.</div>`;
-        if (count) count.textContent = '0';
-        return;
+  async function run() {
+    runBtn.disabled = true;
+    try {
+      if (!ready) { booting = booting || boot(); await booting; }
+      fig.innerHTML = "";
+      setState("Running", "busy");
+      line(">>> run", "s");
+      py.setStdout({ batched: (s) => line(s) });
+      py.setStderr({ batched: (s) => line(s, "e") });
+      await py.runPythonAsync(code.value);
+      setState("Done", "ok", 100);
+    } catch (err) {
+      const msg = String(err && err.message || err);
+      const last = msg.trim().split("\n").slice(-1)[0];
+      if (!ready) {
+        booting = null;
+        line("Episia could not be installed in the browser: " + last, "e");
+        line("Press Run to try again, or install it on your computer with: pip install episia", "s");
+        setState("Could not start", "err", 0);
+      } else {
+        line(last, "e");
+        setState("Error in your code", "err");
       }
+    } finally {
+      runBtn.disabled = false;
+      out.scrollTop = out.scrollHeight;
+    }
+  }
+  runBtn.addEventListener("click", run);
+  code.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); run(); }
+    if (e.key === "Tab" && !e.shiftKey) {
+      e.preventDefault();
+      const s = code.selectionStart;
+      code.setRangeText("    ", s, code.selectionEnd, "end"); paint();
+    }
+  });
 
-      // Auto-update the version badges from the latest (non-prerelease-first) release
-      const latest = releases.find(r => !r.prerelease) || releases[0];
-      const versionLabel = 'v' + latest.tag_name.replace(/^v/i, '');
-      if (heroV) heroV.textContent = versionLabel;
-      if (footV) footV.textContent = versionLabel;
+  // ---------- Theme ----------
+  const themeBtn = $("theme"), root = document.documentElement;
+  function applyTheme(name, save) {
+    root.dataset.theme = name;
+    themeBtn.setAttribute("aria-label", name === "dark" ? "Switch to light theme" : "Switch to dark theme");
+    $("theme-color").setAttribute("content", name === "dark" ? "#000000" : "#f6f5f3");
+    if (save) { try { localStorage.setItem("episia-theme", name); } catch (e) {} }
+  }
+  applyTheme(root.dataset.theme || "dark", false);
+  themeBtn.addEventListener("click", () => applyTheme(root.dataset.theme === "dark" ? "light" : "dark", true));
 
-      if (count) count.textContent = releases.length + (releases.length === 15 ? '+' : '');
+  // ---------- Header, reveal, parallax ----------
+  const bar = $("bar");
+  const layers = [...document.querySelectorAll("[data-speed]")];
+  let ticking = false;
+  function onScroll() {
+    bar.classList.toggle("scrolled", scrollY > 24);
+    if (!reduce) layers.forEach((el) => { el.style.transform = `translate3d(0, ${scrollY * parseFloat(el.dataset.speed)}px, 0)`; });
+    ticking = false;
+  }
+  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  onScroll();
 
-      if (body) {
-        body.innerHTML = releases.map(r => {
-          const tag  = escapeHtml(r.tag_name || r.name || '');
-          const name = r.name && r.name !== r.tag_name ? escapeHtml(r.name) : '';
-          const notes = r.body ? escapeHtml(r.body).slice(0, 500) : 'No release notes provided.';
-          return `
-            <div class="changelog-entry">
-              <div class="changelog-entry-head">
-                <a class="changelog-tag" href="${r.html_url}" target="_blank">${tag}</a>
-                ${name ? `<span class="changelog-name">${name}</span>` : ''}
-                <span class="changelog-date">${timeAgo(r.published_at)}</span>
-                ${r.prerelease ? '<span class="tag" style="font-size:0.6rem;">pre-release</span>' : ''}
-              </div>
-              <div class="changelog-notes">${notes}</div>
-            </div>`;
-        }).join('');
-      }
-    })
-    .catch(() => {
-      // GitHub API can rate-limit unauthenticated requests; fail quietly and keep the static version.
-      if (body) body.innerHTML = `<div class="changelog-status">Couldn't load releases right now  see them directly on <a href="https://github.com/${REPO}/releases" target="_blank">GitHub</a>.</div>`;
-      if (count) count.textContent = '!';
-    });
+  if (!reduce && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+    }), { rootMargin: "0px 0px -8% 0px" });
+    document.querySelectorAll(".reveal").forEach((el, i) => { el.style.transitionDelay = (i % 3) * 70 + "ms"; io.observe(el); });
+  } else {
+    document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
+  }
+
+  // ---------- Latest release, read from GitHub (static fallback stays) ----------
+  fetch("https://api.github.com/repos/Xcept-Health/episia/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((r) => { if (r && r.tag_name) $("latest").textContent = r.tag_name; })
+    .catch(() => {});
 })();
 </script>
 </body>
