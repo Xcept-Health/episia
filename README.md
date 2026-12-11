@@ -4,7 +4,7 @@
 ![episiabanner](https://raw.githubusercontent.com/Xcept-Health/episia/main/banner.jpg)
 
 
-**Open-source epidemiology & biostatistics for Python**
+**Field epidemiology in Python: from surveillance data to measures, models and reports**
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue?style=flat-square&logo=python)](https://python.org)
 [![PyPI version](https://img.shields.io/pypi/v/episia?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/episia/)
@@ -32,7 +32,7 @@
 
 Episia is a Python library for field epidemiology. It covers the everyday work of an outbreak investigation or a surveillance unit, from raw surveillance data to measures of association, epidemic models and reports, and it works without a connection. It was born in Ouagadougou, Burkina Faso, where analyses often run on one laptop with an unreliable connection, and is built for that reality wherever it happens.
 
-Covering the classical measures of [OpenEpi](https://openepi.com), Episia adds compartmental epidemic models (SIR/SEIR/SEIRD), Monte Carlo sensitivity analysis, and a modern Python API designed to be both approachable and production-grade.
+It uses the same classical methods as [OpenEpi](https://openepi.com) for measures of association, and adds compartmental epidemic models (SIR/SEIR/SEIRD), Monte Carlo sensitivity analysis, surveillance alerts and DHIS2 import, behind one Python API. You can [try it in your browser](https://xcept-health.github.io/episia#try) without installing anything.
 
 **Designed for:**
 
@@ -226,11 +226,11 @@ Turns any model or stats result into a self-contained HTML/Markdown/JSON report 
 
 ## API Stability
 
-**v0.1.4 is a stable release of the core API.** Breaking changes remain possible until v1.0.0, and will be documented in the changelog.
+**Episia is in alpha.** The core API is settled, but breaking changes remain possible until v1.0.0 and are documented in the [changelog](CHANGELOG.md).
 
 | Module                         | Status       | Notes                                         |
 | ------------------------------ | ------------ | --------------------------------------------- |
-| **episia.models**        | Stable       | Core API frozen for v0.1+                     |
+| **episia.models**        | Stable       | SIR, SEIR, SEIRD, scenarios, calibration      |
 | **episia.stats**         | Stable       | Reference tests vs statsmodels, SciPy, R      |
 | **episia.api**           | Stable       | Result objects, reporting API                 |
 | **episia.data**          | Stable       | Dataset, SurveillanceDataset                  |
@@ -250,16 +250,17 @@ Subscribe to [releases](https://github.com/Xcept-Health/episia/releases) for mig
 | **0.1.0** | Core models, stats, viz, DHIS2 adapter  | March 2026 | Complete |
 | **0.1.1** | Bug fixes, docs                         | April 2026 | Complete |
 | **0.1.4** | Fixes from the pyOpenSci review         | Dec 2026   | Complete |
-| **0.2.0** | Stochastic models, expanded DHIS2       | Q2 2026    | Planned  |
-| **0.3.0** | Spatial epidemiology, Bayesian methods  | Q3 2026    | Planned  |
-| **0.4.0** | Real-time forecasting, ensemble methods | Q4 2026    | Planned  |
-| **1.0.0** | API stable, production-ready            | 2027       | Roadmap  |
+| **0.2.0** | Stochastic models, expanded DHIS2       | 2027       | Planned  |
+| **0.3.0** | Spatial epidemiology, Bayesian methods  | 2027       | Planned  |
+| **0.4.0** | Real-time forecasting, ensemble methods | 2027       | Planned  |
+| **1.0.0** | Stable API                              | 2027       | Roadmap  |
 
 **Known Limitations (v0.1.4):**
 
-- Simulation module (networks, spatial) is placeholder
+- Stochastic, network and spatial models are not available yet
+- mypy type checking runs in CI as an informative check; full typing is planned for 0.1.5
 - DHIS2 client covers POST/GET cases and basic metadata
-- Browser plotter (36% coverage) is experimental; use Plotly or Matplotlib for production
+- Browser plotter (36% coverage) is experimental; use Plotly or Matplotlib
 
 
 ---
@@ -334,8 +335,8 @@ Ouedraogo, Fildouindé Ariel Shadrac. "Episia: Open-source epidemiology and bios
 **Language:** English (code, documentation, tests)
 
 Episia is an open-source health informatics project developed independently in Ouagadougou,
-Burkina Faso and supported by Xcept-Health. Built for epidemiological analysis in
-resource-limited African contexts.
+Burkina Faso, and supported by Xcept-Health. It is built for analyses that run on one laptop
+with an unreliable connection, wherever that happens.
 
 ---
 
@@ -390,17 +391,17 @@ Copyright © 2026 Xcept-Health
 
 ## FAQ
 
-**Q: Why validate against OpenEpi?**
-A: OpenEpi is the gold standard in epidemiology. Full concordance ensures Episia results are trusted in field settings and peer-reviewed publications.
+**Q: How are the results validated?**
+A: Each statistical result is compared with an independent implementation (statsmodels, SciPy, R or an analytic solution), never with Episia's own output. These comparisons run as tests on every commit; see [Validation](#validation) and the [validation notebook](examples/validation.ipynb). Episia uses the same classical methods as OpenEpi, and the docstrings say where conventions differ.
 
 **Q: Can I use this in production?**
-A: Core modules (models, stats) are production-ready (84% coverage). See [API Stability](#api-stability) section. Simulation module is experimental.
+A: Episia is in alpha. The statistical functions are checked against reference implementations, but the API may still change before 1.0. See the [API Stability](#api-stability) section and pin the version you validated.
 
 **Q: How do I contribute?**
 A: Fork, create a feature branch, add tests, and submit a PR. See [Contributing](#contributing) section.
 
 **Q: Is there a GUI?**
-A: Not yet. Episia is a Python library. Consider Jupyter notebooks or Streamlit for dashboards. See [examples/](examples/).
+A: Not yet. Episia is a Python library; Jupyter notebooks work well. To try it without installing anything, use the [in-browser playground](https://xcept-health.github.io/episia#try).
 
 **Q: Does it work offline?**
 A: Yes. Nothing is downloaded at runtime and HTML reports embed plotly.js. Only the DHIS2 client needs a connection, to fetch data.
